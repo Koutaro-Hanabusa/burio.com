@@ -49,9 +49,6 @@
 	"devDependencies": {
 		"@testing-library/jest-dom": "^6.9.1",
 		"@testing-library/react": "^16.3.0",
-		"@testing-library/user-event": "^14.6.1",
-		"@types/dompurify": "^3.2.0",
-		"@types/marked": "^6.0.0",
 		"@types/node": "^22.13.13",
 		"@types/react": "~19.1.10",
 		"@types/react-dom": "^19.0.4",
@@ -59,7 +56,6 @@
 		"drizzle-kit": "^0.31.2",
 		"esbuild": "^0.28.2",
 		"jsdom": "^27.0.1",
-		"postcss": "^8.5.3",
 		"tailwindcss": "^4.3.0",
 		"typescript": "^5.8.3",
 		"vite": "catalog:",

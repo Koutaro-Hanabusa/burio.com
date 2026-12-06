@@ -22,8 +22,7 @@
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1064.0",
-		"@paralleldrive/cuid2": "^2.3.1",
-		"@types/three": "^0.180.0"
+		"@paralleldrive/cuid2": "^2.3.1"
 	},
 	"devDependencies": {
 		"vite-plus": "1.9.0"
