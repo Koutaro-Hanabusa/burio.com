@@ -59,5 +59,6 @@ dev-dist
 .void-legacy-env/
 .void/
 .void-wrangler.jsonc
+.cloudflare/
 
 .open-next
