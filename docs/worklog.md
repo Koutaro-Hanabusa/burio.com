@@ -28,4 +28,9 @@
 - `Cache-Control` は `OgImageResponse` の本番既定値（`public, max-age=86400`）に任せた
 - `@cf-wasm/og`、`constants.ts`、`utils.ts` を削除
 - テンプレートのエスケープ・タグ 3 件制限・空要素の省略をテストで確認
-- 未確認: ローカル Chromium での描画。dev 起動には `.env` に `AUTH_GITHUB_*` / `ADMIN_GITHUB_ID` が必要で、void は `.env` 以外の env ファイルを読まない
+- void 1.13.1 では `env.ts` の必須 server キーが secret binding になり、dev では `.env` の値が同名の var として足されるため `Worker var ... conflicts with a Cloudflare binding of the same name.` で起動しない。値がないと起動後の全リクエストが env 検証で 500 になる
+  - `AUTH_GITHUB_CLIENT_ID` / `AUTH_GITHUB_CLIENT_SECRET` / `ADMIN_GITHUB_ID` を optional にした。未設定時は `auth.ts` が GitHub 認証を拒否する
+  - 代わりに、本番 secret の欠落を `void deploy` が止めなくなった
+- ローカル Chromium で描画を確認。200 / `image/png` / 1200×630、日本語も描画、存在しない記事は 404
+  - Chromium は Satori と折り返しが違い、3 行のタイトルでタグが画面外に出た。タイトル（56px）と抜粋を `-webkit-line-clamp: 2` で 2 行に切った
+- dev の D1 は空で、`void db migrate` とは保存先が別だった。確認用の `posts` テーブルと記事はローカル Explorer API から投入した
