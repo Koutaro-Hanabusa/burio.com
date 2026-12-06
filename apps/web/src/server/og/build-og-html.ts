@@ -35,7 +35,7 @@ export function buildOgImageHtml({
 			style="display:flex;flex-direction:column;width:100%;height:100%;padding:80px;box-sizing:border-box;position:relative;"
 		>
 			<div
-				style="display:flex;margin-bottom:60px;font-size:36px;font-weight:bold;color:#ffffff;"
+				style="display:flex;margin-bottom:40px;font-size:36px;font-weight:bold;color:#ffffff;"
 			>
 				burio16.com
 			</div>
@@ -43,14 +43,14 @@ export function buildOgImageHtml({
 				style="display:flex;flex-direction:column;flex:1;justify-content:center;"
 			>
 				<h1
-					style="display:flex;font-size:64px;font-weight:bold;color:#ffffff;line-height:1.4;margin:0 0 30px;max-width:100%;"
+					style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:56px;font-weight:bold;color:#ffffff;line-height:1.4;margin:0 0 30px;"
 				>
 					${truncateText(title, 50)}
 				</h1>
 				${
 					excerpt
 						? html`<p
-								style="display:flex;font-size:32px;color:#cccccc;line-height:1.5;margin:0 0 40px;max-width:100%;overflow:hidden;"
+								style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:32px;color:#cccccc;line-height:1.5;margin:0 0 40px;"
 							>
 								${truncateText(excerpt, 80)}
 							</p>`
