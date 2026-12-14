@@ -2,10 +2,11 @@
 
 `content/blog/<slug>.md` に置いた記事は、main へのマージ時に GitHub Actions（`.github/workflows/sync-blog.yml`）が本番へ同期する。
 
-- ファイル名が slug になり、同じ slug の記事があれば更新、なければ作成する
-- 内容が変わっていない記事は書き込まない
+- ファイル名が slug になり、同じ slug の記事があれば更新、なければ作成する。ファイル名を変えると別の記事として作られる
+- 同期のたびに `content/blog` の全ファイルを送る。内容が変わっていない記事は書き込まない
 - ファイルを消しても記事は消えない。非公開にするなら `published: false` にする
-- 同期した記事を Web エディタで直しても、次にこのファイルが同期されると上書きされる
+- ここにある記事は git が正。Web エディタや管理画面で変えた内容は、次の同期（どの記事の変更でも）で md の内容に戻る
+- 同期に失敗したら Actions の「Sync Blog」を `workflow_dispatch` で再実行する
 
 ## frontmatter
 
