@@ -4,7 +4,8 @@ import { getSession } from "void/auth";
 import { env } from "void/env";
 
 export function requireAdmin(c: CloudContext, redirectToLogin = false) {
-	if (getSession()) return null;
+	// vp dev はローカルの D1/R2 しか触らないので認証を省く。本番ビルドでは MODE が production に置換されて消える
+	if (import.meta.env.MODE === "development" || getSession()) return null;
 	return redirectToLogin
 		? c.redirect("/admin/login")
 		: c.text("Unauthorized", 401);
