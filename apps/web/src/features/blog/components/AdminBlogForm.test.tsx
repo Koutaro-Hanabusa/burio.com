@@ -60,3 +60,24 @@ describe("AdminBlogForm image upload", () => {
 		);
 	});
 });
+
+describe("AdminBlogForm preview", () => {
+	it("frontmatter と本文を横のプレビューに反映する", async () => {
+		render(<AdminBlogForm mode="new" headingText="新しい記事" />);
+		const preview = screen.getByRole("region", { name: "プレビュー" });
+		expect(preview).toHaveTextContent("title は必須です");
+		fireEvent.change(screen.getByRole("textbox", { name: /本文/ }), {
+			target: {
+				value: "---\ntitle: 横並び\ntags: [React]\n---\n# 見出し",
+			},
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByRole("heading", { name: "横並び" }),
+			).toBeInTheDocument(),
+		);
+		expect(screen.getByRole("heading", { name: "見出し" })).toBeInTheDocument();
+		expect(preview).toHaveTextContent("React");
+		expect(preview).not.toHaveTextContent("title は必須です");
+	});
+});

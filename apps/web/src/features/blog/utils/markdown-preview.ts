@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { marked } from "marked";
+import { Marked } from "marked";
 import { linkPreviewExtension } from "@/utils/link-preview";
 
 /**
@@ -11,14 +11,13 @@ import { linkPreviewExtension } from "@/utils/link-preview";
  * admin プレビューと公開ページの両方で利用される共通実装。
  * `ADD_URI_SAFE_ATTR: ["href", "src"]` は公開側のセキュリティ要件に合わせて統一。
  */
+const markdown = new Marked(
+	{ gfm: true, breaks: true, pedantic: false },
+	linkPreviewExtension,
+);
+
 export function renderMarkdownPreview(content: string): string {
-	marked.setOptions({
-		gfm: true,
-		breaks: true,
-		pedantic: false,
-	});
-	marked.use(linkPreviewExtension);
-	const rawHtml = marked(content) as string;
+	const rawHtml = markdown.parse(content) as string;
 	return DOMPurify.sanitize(rawHtml, {
 		ADD_ATTR: ["data-url", "target", "rel"],
 		ADD_URI_SAFE_ATTR: ["href", "src"],

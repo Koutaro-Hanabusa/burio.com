@@ -112,10 +112,6 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 			.update(posts)
 			.set({
 				title: input.title,
-				slug:
-					input.title === current.title
-						? current.slug
-						: createSlug(input.title),
 				content: input.content,
 				excerpt: input.excerpt,
 				coverImage: input.coverImage,

@@ -2,7 +2,7 @@ import { defineHandler, defineHead } from "void";
 import { z } from "zod";
 import { requireAdmin } from "@/server/auth/guard";
 import { createPost } from "@/server/posts";
-import { parseTagsInput } from "@/features/blog/utils/parse-tags";
+import { parsePostMarkdown } from "@/features/blog/utils/frontmatter";
 import { sitePageHead } from "@/server/site-head";
 
 export const head = defineHead(() =>
@@ -14,14 +14,14 @@ export const head = defineHead(() =>
 	}),
 );
 
-export const editorSchema = z.object({
-	title: z.string().trim().min(1),
-	content: z.string(),
-	excerpt: z.string(),
-	coverImage: z.string(),
-	tags: z.string(),
-	published: z.boolean(),
-});
+export const editorSchema = z
+	.object({ markdown: z.string() })
+	.transform(({ markdown }, ctx) => {
+		const parsed = parsePostMarkdown(markdown);
+		if (parsed.ok) return parsed.post;
+		ctx.addIssue({ code: "custom", message: parsed.error, path: ["markdown"] });
+		return z.NEVER;
+	});
 
 export const loader = defineHandler(async (c) => {
 	const denied = requireAdmin(c, true);
@@ -33,7 +33,7 @@ export const action = defineHandler.withValidator({ body: editorSchema })(
 	async (c, { body }) => {
 		const denied = requireAdmin(c);
 		if (denied) return denied;
-		await createPost(c.env, { ...body, tags: parseTagsInput(body.tags) });
+		await createPost(c.env, body);
 		return c.redirect("/admin/blog");
 	},
 );
