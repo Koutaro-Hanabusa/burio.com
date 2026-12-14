@@ -4,6 +4,10 @@ import { getSession } from "void/auth";
 import { posts, viewLogs } from "./schema";
 import { countContentChars } from "./auth/count-content-chars";
 import { getClientIP } from "./auth/client-ip";
+import {
+	postToInput,
+	stringifyPostMarkdown,
+} from "@/features/blog/utils/frontmatter";
 
 export type BlogEnv = {
 	DB: D1Database;
@@ -66,13 +70,17 @@ function createSlug(title: string) {
 	return base ? `${base}-${suffix}` : suffix;
 }
 
-export async function createPost(env: BlogEnv, input: PostInput) {
+export async function createPost(
+	env: BlogEnv,
+	input: PostInput,
+	slug = createSlug(input.title),
+) {
 	const db = database(env);
 	const [created] = await db
 		.insert(posts)
 		.values({
 			title: input.title,
-			slug: createSlug(input.title),
+			slug,
 			content: input.content,
 			excerpt: input.excerpt,
 			coverImage: input.coverImage,
@@ -132,6 +140,24 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 		throw error;
 	}
 	return true;
+}
+
+export async function syncPost(env: BlogEnv, slug: string, input: PostInput) {
+	const [existing] = await database(env)
+		.select({ id: posts.id })
+		.from(posts)
+		.where(eq(posts.slug, slug))
+		.limit(1);
+	if (!existing)
+		return { id: await createPost(env, input, slug), status: "created" };
+	const current = await getPost(env, existing.id, false);
+	if (
+		current &&
+		stringifyPostMarkdown(postToInput(current)) === stringifyPostMarkdown(input)
+	)
+		return { id: existing.id, status: "unchanged" };
+	await updatePost(env, existing.id, input);
+	return { id: existing.id, status: "updated" };
 }
 
 export async function setPostPublished(

@@ -1,4 +1,5 @@
-import type { PostInput } from "@/server/posts";
+import type { Post, PostInput } from "@/server/posts";
+import { parseTagsFromJson } from "./parse-tags";
 
 export type ParsedPostMarkdown =
 	| { ok: true; post: PostInput }
@@ -110,6 +111,15 @@ export function stringifyPostMarkdown(post: PostInput) {
 		post.content,
 	].join("\n");
 }
+
+export const postToInput = (post: Post): PostInput => ({
+	title: post.title,
+	content: post.content || "",
+	excerpt: post.excerpt || "",
+	coverImage: post.coverImage || "",
+	tags: parseTagsFromJson(post.tags),
+	published: post.published === 1,
+});
 
 export const newPostMarkdown = stringifyPostMarkdown({
 	title: "",
