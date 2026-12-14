@@ -3,10 +3,12 @@ name: Create Release PR
 on:
   push:
     branches: [staging]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - ".vscode/**"
+    paths:
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "!.vscode/**"
+      - "content/**"
   workflow_dispatch:
 
 concurrency:
