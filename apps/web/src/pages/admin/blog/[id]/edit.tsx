@@ -8,7 +8,7 @@ import type { Props } from "./edit.server";
 
 export default function EditBlogPage({ post }: Props) {
 	return (
-		<ContentLayout>
+		<ContentLayout className="px-4 md:px-6 lg:px-8">
 			<AdminBlogForm
 				key={post.id}
 				mode="edit"

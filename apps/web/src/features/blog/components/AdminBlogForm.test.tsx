@@ -79,5 +79,9 @@ describe("AdminBlogForm preview", () => {
 		expect(screen.getByRole("heading", { name: "見出し" })).toBeInTheDocument();
 		expect(preview).toHaveTextContent("React");
 		expect(preview).not.toHaveTextContent("title は必須です");
+		fireEvent.click(screen.getByRole("button", { name: "プレビューを隠す" }));
+		expect(screen.queryByRole("region", { name: "プレビュー" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "プレビューを表示" }));
+		expect(screen.getByRole("heading", { name: "横並び" })).toBeInTheDocument();
 	});
 });
