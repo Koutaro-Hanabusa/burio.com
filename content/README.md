@@ -17,11 +17,13 @@ excerpt: 一覧に出す概要
 coverImage: https://example.com/cover.png
 tags: [React, TypeScript]
 published: false
+publishedAt: "2026-12-01T00:41:32+09:00"
 ---
 
 本文
 ```
 
+- `publishedAt` は任意。書くと一覧や記事に出る日付（作成日）をその日時にする。他のサービスから移した記事の元の公開日を残すためのもの。書かなければ作成日は同期した日時のままで、あとから消しても戻らない
 - `title` は必須。`published` は `true` のときだけ公開し、書かなければ下書きになる
 - 読めるのは YAML の一部だけ: `key: value`、引用符付き文字列、`[a, b]` か `- a` のリスト、`true` / `false`
 - 上記以外のキーはエラーになる（typo で公開状態が変わるのを防ぐため）

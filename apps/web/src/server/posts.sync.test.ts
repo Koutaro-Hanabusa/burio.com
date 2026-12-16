@@ -89,6 +89,40 @@ describe("syncPost", () => {
 		expect(db.updated).toEqual([]);
 	});
 
+	it("publishedAt を作成日にする", async () => {
+		const publishedAt = new Date("2026-12-01T00:41:32.019+09:00");
+		await syncPost(env().bindings, "my-post", { ...input, publishedAt });
+		expect(db.inserted[0]).toMatchObject({ createdAt: publishedAt });
+	});
+
+	it.each([
+		["同じ秒なら書き込まない", "2026-12-01T00:41:32.999+09:00", "unchanged"],
+		["違えば作成日を直す", "2026-12-02T00:00:00+09:00", "updated"],
+	])("publishedAt が %s", async (_case, publishedAt, status) => {
+		db.rows = [
+			{
+				id: 3,
+				title: "同期",
+				slug: "my-post",
+				tags: '["a"]',
+				published: 1,
+				createdAt: new Date("2026-12-01T00:41:32+09:00"),
+			},
+		];
+		const date = new Date(publishedAt);
+		expect(
+			await syncPost(env().bindings, "my-post", {
+				...input,
+				publishedAt: date,
+			}),
+		).toEqual({ id: 3, status });
+		expect(db.updated).toEqual(
+			status === "updated"
+				? [expect.objectContaining({ createdAt: date })]
+				: [],
+		);
+	});
+
 	it("内容が違えば更新する", async () => {
 		db.rows = [
 			{ id: 3, title: "旧", slug: "my-post", tags: "[]", published: 0 },
