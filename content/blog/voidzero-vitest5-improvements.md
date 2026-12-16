@@ -21,7 +21,7 @@ Browser Mode は、テストを実ブラウザ上で動かすモードです。
 jsdom / happy-dom は、ブラウザの API を Node.js 上に生やしてシミュレートしているだけで、実際に画面へ描画しているわけではありません。
 そのため、5日目で試したように要素の幅(`getBoundingClientRect()`)は 0 になり、本物のブラウザとの差からテストが誤って通ったり落ちたりすることがあります。
 
-https://zenn.dev/burio16/articles/voidzero-what-is-vitest
+https://burio16.com/blog/47
 
 Browser Mode は、この差をなくして本物のブラウザで正確な結果を得るために作られました。
 
