@@ -1,0 +1,29 @@
+name: Sync Blog
+
+on:
+  push:
+    branches: [main]
+    paths: ["content/blog/**", "scripts/sync-blog.js"]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-blog
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: content/blog を本番へ同期
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+      - run: node scripts/sync-blog.js
+        env:
+          BLOG_SYNC_URL: https://burio16.com
+          BLOG_SYNC_TOKEN: ${{ secrets.BLOG_SYNC_TOKEN }}

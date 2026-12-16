@@ -1,24 +1,20 @@
 import { ContentLayout } from "@/components/layouts/ContentLayout";
 import { AdminBlogForm } from "@/features/blog/components/AdminBlogForm";
-import { stringifyTagsForm } from "@/features/blog/utils/parse-tags";
+import {
+	postToInput,
+	stringifyPostMarkdown,
+} from "@/features/blog/utils/frontmatter";
 import type { Props } from "./edit.server";
 
 export default function EditBlogPage({ post }: Props) {
 	return (
-		<ContentLayout>
+		<ContentLayout className="px-4 md:px-6 lg:px-8">
 			<AdminBlogForm
 				key={post.id}
 				mode="edit"
 				id={post.id}
 				headingText="記事を編集"
-				initialData={{
-					title: post.title,
-					content: post.content || "",
-					excerpt: post.excerpt || "",
-					coverImage: post.coverImage || "",
-					tags: stringifyTagsForm(post.tags),
-					published: post.published === 1,
-				}}
+				initialData={{ markdown: stringifyPostMarkdown(postToInput(post)) }}
 			/>
 		</ContentLayout>
 	);

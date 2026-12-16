@@ -8,7 +8,7 @@ export default defineConfig({
 		},
 	},
 	test: {
-		include: ["apps/web/src/**/*.test.{ts,tsx}"],
+		include: ["apps/web/src/**/*.test.{ts,tsx}", "scripts/**/*.test.js"],
 		environment: "jsdom",
 		setupFiles: ["./apps/web/src/test/setup.ts"],
 	},
@@ -25,6 +25,8 @@ export default defineConfig({
 		bracketSameLine: false,
 		bracketSpacing: true,
 		ignorePatterns: [
+			// 記事のコードブロックは見せたい形そのもの（minify の出力など）なので整形しない
+			"content/blog",
 			"**/.next",
 			"**/dist",
 			"**/dev-dist",

@@ -6,27 +6,26 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
-import { RiArrowLeftLine, RiEyeLine, RiSaveLine } from "react-icons/ri";
+import {
+	RiArrowLeftLine,
+	RiEyeLine,
+	RiEyeOffLine,
+	RiSaveLine,
+} from "react-icons/ri";
 import { VoidActionError } from "void/pages-client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useImageUpload } from "@/hooks/use-image-upload";
-import { hydrateLinkPreviews } from "@/utils/link-preview";
-import { renderMarkdownPreview } from "../utils/markdown-preview";
+import { cn } from "@/lib/utils";
+import { useRenderedMarkdown } from "../hooks/use-rendered-markdown";
+import { newPostMarkdown, parsePostMarkdown } from "../utils/frontmatter";
 import { AdminBlogPreview } from "./AdminBlogPreview";
 
-const empty = {
-	title: "",
-	content: "",
-	excerpt: "",
-	coverImage: "",
-	tags: "",
-	published: false,
-};
+const empty = { markdown: newPostMarkdown };
 
 type Props = {
 	mode: "new" | "edit";
@@ -126,41 +125,37 @@ function BlogFormFields({
 	form: ReturnType<typeof useForm<"/admin/blog/new">>;
 }) {
 	useEffect(() => onDraft(form.data), [form.data, onDraft]);
-	const contentRef = useRef(initialData.content);
+	const markdownRef = useRef(initialData.markdown);
 	useEffect(() => {
-		contentRef.current = initialData.content;
-	}, [id, initialData.content]);
-	const [preview, setPreview] = useState(false);
-	const [htmlContent, setHtmlContent] = useState("");
-	const previewRef = useRef<HTMLDivElement>(null);
-	const titleId = useId();
-	const excerptId = useId();
-	const contentId = useId();
-	const coverImageId = useId();
-	const tagsId = useId();
-	const publishedId = useId();
-	const setContent: React.Dispatch<React.SetStateAction<string>> = (value) => {
+		markdownRef.current = initialData.markdown;
+	}, [id, initialData.markdown]);
+	const markdownId = useId();
+	const setMarkdown: React.Dispatch<React.SetStateAction<string>> = (value) => {
 		const next =
-			typeof value === "function" ? value(contentRef.current) : value;
-		contentRef.current = next;
-		form.setData("content", next);
+			typeof value === "function" ? value(markdownRef.current) : value;
+		markdownRef.current = next;
+		form.setData("markdown", next);
 	};
-	const { textareaProps } = useImageUpload(setContent);
+	const { textareaProps } = useImageUpload(setMarkdown);
+	const [showPreview, setShowPreview] = useState(true);
 
+	// キー入力ごとに描画とリンクカードの OGP 取得が走らないよう遅らせる
+	const [previewMarkdown, setPreviewMarkdown] = useState(initialData.markdown);
 	useEffect(() => {
-		if (preview && htmlContent && previewRef.current) {
-			void hydrateLinkPreviews(previewRef.current);
-		}
-	}, [preview, htmlContent]);
-
-	const togglePreview = () => {
-		if (!preview) setHtmlContent(renderMarkdownPreview(form.data.content));
-		setPreview(!preview);
-	};
+		const timer = setTimeout(() => setPreviewMarkdown(form.data.markdown), 300);
+		return () => clearTimeout(timer);
+	}, [form.data.markdown]);
+	const parsed = useMemo(
+		() => parsePostMarkdown(previewMarkdown),
+		[previewMarkdown],
+	);
+	const { htmlContent, contentRef } = useRenderedMarkdown(
+		parsed.ok ? parsed.post.content : parsed.body,
+	);
 
 	return (
 		<motion.div
-			className="mx-auto max-w-4xl"
+			className="mx-auto max-w-screen-2xl"
 			initial={{ opacity: 0, y: 30 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.8 }}
@@ -168,113 +163,79 @@ function BlogFormFields({
 			<div className="mb-8 flex items-center justify-between">
 				<h1 className="font-bold text-3xl">{headingText}</h1>
 				<div className="flex gap-2">
+					<Button
+						type="button"
+						variant="outline"
+						aria-pressed={showPreview}
+						onClick={() => setShowPreview((current) => !current)}
+					>
+						{showPreview ? (
+							<RiEyeOffLine className="mr-2 h-4 w-4" />
+						) : (
+							<RiEyeLine className="mr-2 h-4 w-4" />
+						)}
+						{showPreview ? "プレビューを隠す" : "プレビューを表示"}
+					</Button>
 					<Button variant="outline" asChild>
 						<Link href="/admin/blog">
 							<RiArrowLeftLine className="mr-2 h-4 w-4" />
 							戻る
 						</Link>
 					</Button>
-					<Button variant="outline" onClick={togglePreview} type="button">
-						<RiEyeLine className="mr-2 h-4 w-4" />
-						{preview ? "編集" : "プレビュー"}
-					</Button>
 				</div>
 			</div>
-			{preview ? (
-				<AdminBlogPreview
-					title={form.data.title}
-					excerpt={form.data.excerpt}
-					coverImage={form.data.coverImage}
-					htmlContent={htmlContent}
-					tags={form.data.tags}
-					previewRef={previewRef}
-				/>
-			) : (
-				<Form form={form} className="space-y-6">
-					{form.error && (
-						<p role="alert" className="text-destructive">
-							{form.error.message}
-						</p>
-					)}
-					<div>
-						<Label htmlFor={titleId}>タイトル *</Label>
-						<Input
-							id={titleId}
-							name="title"
-							value={form.data.title}
-							onChange={(e) => form.setData("title", e.target.value)}
-							required
-							placeholder="記事のタイトル"
-						/>
-						{form.errors.title && <p role="alert">{form.errors.title}</p>}
-					</div>
-					<div>
-						<Label htmlFor={excerptId}>概要</Label>
-						<Input
-							id={excerptId}
-							name="excerpt"
-							value={form.data.excerpt}
-							onChange={(e) => form.setData("excerpt", e.target.value)}
-							placeholder="記事の概要（一覧ページに表示されます）"
-						/>
-					</div>
-					<div>
-						<Label htmlFor={contentId}>本文（Markdown）</Label>
+			<Form form={form} className="space-y-6">
+				{form.error && (
+					<p role="alert" className="text-destructive">
+						{form.error.message}
+					</p>
+				)}
+				<div className={cn("grid gap-6", showPreview && "lg:grid-cols-2")}>
+					<div className="flex flex-col gap-2">
+						<Label htmlFor={markdownId}>
+							本文（frontmatter 付き Markdown）
+						</Label>
 						<textarea
-							id={contentId}
-							name="content"
-							value={form.data.content}
-							onChange={(e) => setContent(e.target.value)}
-							className="h-96 w-full resize-y rounded-md border bg-background p-3 text-foreground"
-							placeholder="Markdownで記事を書く... (画像をペーストまたはドラッグ&ドロップできます)"
+							id={markdownId}
+							name="markdown"
+							value={form.data.markdown}
+							onChange={(e) => setMarkdown(e.target.value)}
+							spellCheck={false}
+							className="h-[70vh] w-full resize-y rounded-md border bg-background p-3 font-mono text-foreground text-sm"
+							placeholder="画像をペーストまたはドラッグ&ドロップできます"
 							{...textareaProps}
 						/>
 					</div>
-					<div>
-						<Label htmlFor={coverImageId}>カバー画像URL</Label>
-						<Input
-							id={coverImageId}
-							name="coverImage"
-							value={form.data.coverImage}
-							onChange={(e) => form.setData("coverImage", e.target.value)}
-							placeholder="https://example.com/image.jpg"
-							type="url"
-						/>
-					</div>
-					<div>
-						<Label htmlFor={tagsId}>タグ（カンマ区切り）</Label>
-						<Input
-							id={tagsId}
-							name="tags"
-							value={form.data.tags}
-							onChange={(e) => form.setData("tags", e.target.value)}
-							placeholder="React, TypeScript, Web開発"
-						/>
-					</div>
-					<div className="flex items-center gap-2">
-						<input
-							id={publishedId}
-							name="published"
-							type="checkbox"
-							aria-label="公開する"
-							checked={form.data.published}
-							onChange={(e) => form.setData("published", e.target.checked)}
-							className="h-4 w-4"
-						/>
-						<Label htmlFor={publishedId} className="cursor-pointer">
-							公開する
-						</Label>
-					</div>
-					<Button type="submit" disabled={form.pending}>
-						<RiSaveLine className="mr-2 h-4 w-4" />
-						{form.pending
-							? "保存中..."
-							: mode === "new"
-								? "記事を作成"
-								: "記事を更新"}
-					</Button>
-				</Form>
-			)}
+					{showPreview && (
+						<section
+							aria-label="プレビュー"
+							className="flex h-[70vh] flex-col gap-4 overflow-y-auto lg:mt-7"
+						>
+							{!parsed.ok && (
+								<output className="block rounded-md border border-destructive/50 p-3 text-destructive text-sm">
+									{parsed.error}
+								</output>
+							)}
+							<AdminBlogPreview
+								title={parsed.ok ? parsed.post.title : ""}
+								excerpt={parsed.ok ? parsed.post.excerpt : ""}
+								coverImage={parsed.ok ? parsed.post.coverImage : ""}
+								htmlContent={htmlContent}
+								tags={parsed.ok ? parsed.post.tags : []}
+								previewRef={contentRef}
+							/>
+						</section>
+					)}
+				</div>
+				<Button type="submit" disabled={form.pending}>
+					<RiSaveLine className="mr-2 h-4 w-4" />
+					{form.pending
+						? "保存中..."
+						: mode === "new"
+							? "記事を作成"
+							: "記事を更新"}
+				</Button>
+			</Form>
 		</motion.div>
 	);
 }

@@ -2,7 +2,6 @@ import { defineHandler, defineHead, type InferProps } from "void";
 import { requireAdmin } from "@/server/auth/guard";
 import { getPost, updatePost } from "@/server/posts";
 import { editorSchema } from "../new/index.server";
-import { parseTagsInput } from "@/features/blog/utils/parse-tags";
 import { sitePageHead } from "@/server/site-head";
 
 export const loader = defineHandler(async (c) => {
@@ -32,13 +31,7 @@ export const action = defineHandler.withValidator({ body: editorSchema })(
 		if (denied) return denied;
 		const id = Number(c.req.param("id"));
 		if (!Number.isSafeInteger(id) || id < 1) return c.text("Not Found", 404);
-		if (
-			!(await updatePost(c.env, id, {
-				...body,
-				tags: parseTagsInput(body.tags),
-			}))
-		)
-			return c.text("Not Found", 404);
+		if (!(await updatePost(c.env, id, body))) return c.text("Not Found", 404);
 		return c.redirect("/admin/blog");
 	},
 );

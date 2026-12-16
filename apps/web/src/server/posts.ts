@@ -4,6 +4,10 @@ import { getSession } from "void/auth";
 import { posts, viewLogs } from "./schema";
 import { countContentChars } from "./auth/count-content-chars";
 import { getClientIP } from "./auth/client-ip";
+import {
+	postToInput,
+	stringifyPostMarkdown,
+} from "@/features/blog/utils/frontmatter";
 
 export type BlogEnv = {
 	DB: D1Database;
@@ -18,6 +22,8 @@ export type PostInput = {
 	coverImage: string;
 	tags: string[];
 	published: boolean;
+	// 指定したときだけ公開日（createdAt）を上書きする。他サービスからの移行用
+	publishedAt?: Date;
 };
 
 const database = (env: BlogEnv) => drizzle(env.DB);
@@ -66,19 +72,24 @@ function createSlug(title: string) {
 	return base ? `${base}-${suffix}` : suffix;
 }
 
-export async function createPost(env: BlogEnv, input: PostInput) {
+export async function createPost(
+	env: BlogEnv,
+	input: PostInput,
+	slug = createSlug(input.title),
+) {
 	const db = database(env);
 	const [created] = await db
 		.insert(posts)
 		.values({
 			title: input.title,
-			slug: createSlug(input.title),
+			slug,
 			content: input.content,
 			excerpt: input.excerpt,
 			coverImage: input.coverImage,
 			tags: JSON.stringify(input.tags),
 			published: 0,
 			charCount: countContentChars(input.content),
+			...(input.publishedAt && { createdAt: input.publishedAt }),
 		})
 		.returning();
 	try {
@@ -112,16 +123,13 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 			.update(posts)
 			.set({
 				title: input.title,
-				slug:
-					input.title === current.title
-						? current.slug
-						: createSlug(input.title),
 				content: input.content,
 				excerpt: input.excerpt,
 				coverImage: input.coverImage,
 				tags: JSON.stringify(input.tags),
 				published: input.published ? 1 : 0,
 				charCount: countContentChars(input.content),
+				...(input.publishedAt && { createdAt: input.publishedAt }),
 				updatedAt: new Date(),
 			})
 			.where(eq(posts.id, id));
@@ -136,6 +144,30 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 		throw error;
 	}
 	return true;
+}
+
+export async function syncPost(env: BlogEnv, slug: string, input: PostInput) {
+	const [existing] = await database(env)
+		.select({ id: posts.id })
+		.from(posts)
+		.where(eq(posts.slug, slug))
+		.limit(1);
+	if (!existing)
+		return { id: await createPost(env, input, slug), status: "created" };
+	const current = await getPost(env, existing.id, false);
+	// D1 は秒単位で保存するので、公開日も秒で比べる
+	const seconds = (date?: Date | null) =>
+		date && Math.floor(date.getTime() / 1000);
+	if (
+		current &&
+		stringifyPostMarkdown(postToInput(current)) ===
+			stringifyPostMarkdown({ ...input, publishedAt: undefined }) &&
+		(!input.publishedAt ||
+			seconds(input.publishedAt) === seconds(current.createdAt))
+	)
+		return { id: existing.id, status: "unchanged" };
+	await updatePost(env, existing.id, input);
+	return { id: existing.id, status: "updated" };
 }
 
 export async function setPostPublished(

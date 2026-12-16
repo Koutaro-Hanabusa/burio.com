@@ -1,6 +1,11 @@
 import DOMPurify from "dompurify";
-import { marked } from "marked";
+import { Marked } from "marked";
 import { linkPreviewExtension } from "@/utils/link-preview";
+
+const markdown = new Marked(
+	{ gfm: true, breaks: true, pedantic: false },
+	linkPreviewExtension,
+);
 
 /**
  * Markdown 文字列をプレビュー用の安全な HTML へ変換する。
@@ -12,13 +17,7 @@ import { linkPreviewExtension } from "@/utils/link-preview";
  * `ADD_URI_SAFE_ATTR: ["href", "src"]` は公開側のセキュリティ要件に合わせて統一。
  */
 export function renderMarkdownPreview(content: string): string {
-	marked.setOptions({
-		gfm: true,
-		breaks: true,
-		pedantic: false,
-	});
-	marked.use(linkPreviewExtension);
-	const rawHtml = marked(content) as string;
+	const rawHtml = markdown.parse(content) as string;
 	return DOMPurify.sanitize(rawHtml, {
 		ADD_ATTR: ["data-url", "target", "rel"],
 		ADD_URI_SAFE_ATTR: ["href", "src"],
