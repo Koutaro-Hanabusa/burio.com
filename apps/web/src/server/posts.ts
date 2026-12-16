@@ -22,6 +22,8 @@ export type PostInput = {
 	coverImage: string;
 	tags: string[];
 	published: boolean;
+	// 指定したときだけ公開日（createdAt）を上書きする。他サービスからの移行用
+	publishedAt?: Date;
 };
 
 const database = (env: BlogEnv) => drizzle(env.DB);
@@ -87,6 +89,7 @@ export async function createPost(
 			tags: JSON.stringify(input.tags),
 			published: 0,
 			charCount: countContentChars(input.content),
+			...(input.publishedAt && { createdAt: input.publishedAt }),
 		})
 		.returning();
 	try {
@@ -126,6 +129,7 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 				tags: JSON.stringify(input.tags),
 				published: input.published ? 1 : 0,
 				charCount: countContentChars(input.content),
+				...(input.publishedAt && { createdAt: input.publishedAt }),
 				updatedAt: new Date(),
 			})
 			.where(eq(posts.id, id));
@@ -151,9 +155,15 @@ export async function syncPost(env: BlogEnv, slug: string, input: PostInput) {
 	if (!existing)
 		return { id: await createPost(env, input, slug), status: "created" };
 	const current = await getPost(env, existing.id, false);
+	// D1 は秒単位で保存するので、公開日も秒で比べる
+	const seconds = (date?: Date | null) =>
+		date && Math.floor(date.getTime() / 1000);
 	if (
 		current &&
-		stringifyPostMarkdown(postToInput(current)) === stringifyPostMarkdown(input)
+		stringifyPostMarkdown(postToInput(current)) ===
+			stringifyPostMarkdown({ ...input, publishedAt: undefined }) &&
+		(!input.publishedAt ||
+			seconds(input.publishedAt) === seconds(current.createdAt))
 	)
 		return { id: existing.id, status: "unchanged" };
 	await updatePost(env, existing.id, input);

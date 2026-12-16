@@ -49,6 +49,19 @@ describe("parsePostMarkdown", () => {
 		});
 	});
 
+	it("publishedAt を日時として読み、stringify で戻す", () => {
+		const parsed = parsePostMarkdown(
+			'---\ntitle: t\npublishedAt: "2026-12-01T00:41:32+09:00"\n---\n',
+		);
+		expect(parsed.ok && parsed.post.publishedAt).toEqual(
+			new Date("2026-11-30T15:41:32Z"),
+		);
+		if (!parsed.ok) throw new Error(parsed.error);
+		expect(parsePostMarkdown(stringifyPostMarkdown(parsed.post))).toEqual(
+			parsed,
+		);
+	});
+
 	it("インラインのタグ配列を読む", () => {
 		const parsed = parsePostMarkdown("---\ntitle: t\ntags: [a, 'b']\n---\n");
 		expect(parsed.ok && parsed.post.tags).toEqual(["a", "b"]);
@@ -71,6 +84,11 @@ describe("parsePostMarkdown", () => {
 			"published",
 		],
 		["published が yes", "---\ntitle: t\npublished: yes\n---\n", "published"],
+		[
+			"publishedAt が日時でない",
+			"---\ntitle: t\npublishedAt: 昨日\n---\n",
+			"publishedAt",
+		],
 		["未対応のキー", "---\ntitle: t\npublised: true\n---\n", "publised"],
 		["壊れた引用符", '---\ntitle: "t\n---\n', "title の値"],
 	])("%s はエラー", (_case, markdown, message) => {

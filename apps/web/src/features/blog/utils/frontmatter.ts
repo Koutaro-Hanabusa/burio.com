@@ -5,7 +5,14 @@ export type ParsedPostMarkdown =
 	| { ok: true; post: PostInput }
 	| { ok: false; error: string; body: string };
 
-const keys = new Set(["title", "excerpt", "coverImage", "tags", "published"]);
+const keys = new Set([
+	"title",
+	"excerpt",
+	"coverImage",
+	"tags",
+	"published",
+	"publishedAt",
+]);
 const fence = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 // shortcut: YAML のサブセット（key: value、引用符、[a, b]、- のリスト、true/false）だけ読む。入れ子やアンカーが要るなら yaml パッケージへ置き換える
@@ -78,6 +85,14 @@ export function parsePostMarkdown(markdown: string): ParsedPostMarkdown {
 			throw new Error("tags は [a, b] か - のリストで書いてください");
 		if (fields.published != null && typeof fields.published !== "boolean")
 			throw new Error("published は true か false で書いてください");
+		const publishedAt =
+			fields.publishedAt == null
+				? undefined
+				: new Date(optionalString(fields.publishedAt, "publishedAt"));
+		if (publishedAt && Number.isNaN(publishedAt.getTime()))
+			throw new Error(
+				"publishedAt は 2026-12-01T00:41:32+09:00 の形式で書いてください",
+			);
 		return {
 			ok: true,
 			post: {
@@ -87,6 +102,7 @@ export function parsePostMarkdown(markdown: string): ParsedPostMarkdown {
 				coverImage: optionalString(fields.coverImage, "coverImage"),
 				tags: tags.map((tag: string) => tag.trim()).filter(Boolean),
 				published: fields.published === true,
+				...(publishedAt && { publishedAt }),
 			},
 		};
 	} catch (error) {
@@ -106,6 +122,9 @@ export function stringifyPostMarkdown(post: PostInput) {
 		`coverImage: ${JSON.stringify(post.coverImage)}`,
 		`tags: ${JSON.stringify(post.tags)}`,
 		`published: ${post.published}`,
+		...(post.publishedAt
+			? [`publishedAt: ${JSON.stringify(post.publishedAt.toISOString())}`]
+			: []),
 		"---",
 		"",
 		post.content,
