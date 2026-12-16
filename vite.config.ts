@@ -25,6 +25,8 @@ export default defineConfig({
 		bracketSameLine: false,
 		bracketSpacing: true,
 		ignorePatterns: [
+			// 記事のコードブロックは見せたい形そのもの（minify の出力など）なので整形しない
+			"content/blog",
 			"**/.next",
 			"**/dist",
 			"**/dev-dist",
