@@ -8,7 +8,7 @@ export default defineConfig({
 		},
 	},
 	test: {
-		include: ["apps/web/src/**/*.test.{ts,tsx}"],
+		include: ["apps/web/src/**/*.test.{ts,tsx}", "scripts/**/*.test.js"],
 		environment: "jsdom",
 		setupFiles: ["./apps/web/src/test/setup.ts"],
 	},

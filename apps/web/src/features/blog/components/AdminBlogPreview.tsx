@@ -5,7 +5,7 @@ type AdminBlogPreviewProps = {
 	excerpt: string;
 	coverImage: string;
 	htmlContent: string;
-	tags: string;
+	tags: string[];
 	previewRef: RefObject<HTMLDivElement | null>;
 };
 
@@ -34,19 +34,16 @@ export const AdminBlogPreview = ({
 					className="prose prose-lg dark:prose-invert max-w-none"
 					dangerouslySetInnerHTML={{ __html: htmlContent }}
 				/>
-				{tags && (
+				{tags.length > 0 && (
 					<div className="mt-6 flex flex-wrap gap-2">
-						{tags.split(",").map((tag) => {
-							const trimmedTag = tag.trim();
-							return (
-								<span
-									key={trimmedTag}
-									className="rounded-full bg-accent/20 px-3 py-1 text-accent-foreground text-sm"
-								>
-									{trimmedTag}
-								</span>
-							);
-						})}
+						{tags.map((tag) => (
+							<span
+								key={tag}
+								className="rounded-full bg-accent/20 px-3 py-1 text-accent-foreground text-sm"
+							>
+								{tag}
+							</span>
+						))}
 					</div>
 				)}
 			</div>

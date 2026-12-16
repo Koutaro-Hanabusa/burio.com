@@ -16,6 +16,7 @@
 		"dev:web": "vp run --filter web dev",
 		"db:studio": "vp run --filter web db:studio",
 		"db:generate": "vp run --filter web db:generate",
+		"blog:sync": "node scripts/sync-blog.js",
 		"r2:upload": "bun run scripts/r2-uploader.js upload",
 		"r2:list": "bun run scripts/r2-uploader.js list",
 		"r2:delete": "bun run scripts/r2-uploader.js delete"
