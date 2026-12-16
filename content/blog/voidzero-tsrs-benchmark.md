@@ -8,58 +8,175 @@ published: false
 
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」17日目の記事です。
 
-- 16日目で tsrs が何かを見たので、今日は実際にさわって、どのくらい速いのかを測る
-- 9日目は Oxlint の type-aware linting として tsgolint と比べた(tacos で約2倍速く、メモリ約半分)
-- 今日は `tsc` の代わりとして、型チェックそのものを測る
+16日目では、tsrs が何なのか、なぜ・どうやって作られたのかを見ました。
+今日は、実際にどのくらい速く、どのくらいメモリが少ないのかを測ってみます。
+9日目では Oxlint の type-aware linting のバックエンドとして tsgolint と比べましたが、今日は `tsc` の代わりとして、型チェックそのものを測ります。
+
+また16日目で、最初の Rust 版は Go 版より速かったものの、メモリはむしろ多く使っていた、と書きました。
+そこからどうやってメモリを減らしたのかも、後半で見ていきます。
 
 ![プロダクトマップ上の Type Checker の位置](./images/voidzero-tsrs-benchmark-map.png)
 
 ## 公式のベンチ
 
-- bench/RESULTS.md(https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/bench/RESULTS.md)
-  - 2026-10-28 計測、Apple M3 Max(14コア・36GB)、TypeScript 7.1 beta と tsrs 0.20.1 / tsrs 0.20.1 `--fast`
-  - 19 プロジェクト(vscode、webpack、mui-docs、next など)
-  - 時間: tsrs で 1.8〜4.2倍、`--fast` で 1.7〜6.6倍速い
-  - メモリ: どちらも約2倍少ない。`--fast` のほうがメモリが多いプロジェクトもある
-- 測り方: `-p <project> --noEmit --incremental false --pretty false`、hyperfine で中央値(bench/README.md)
-  - `--checkers` は渡さず、それぞれのデフォルトに任せている
-- ほかの数字
-  - Owner の monorepo(約37,000ファイル): tsgo 7.0.2 の 61.4秒・36.0GiB が、tsrs 0.14.0 で 8.75秒・6.1GiB(どちらも4チェッカー)。公開されていないコードなので、再現はできない(https://building.owner.com/tsrs)
-  - Cloudflare: TypeScript 7.0 と同じ数のワーカーで、最大8倍速く、メモリ約70%減(https://blog.cloudflare.com/typescript-rust-port/)
+まずは、tsrs のリポジトリにある公式のベンチを見てみます([bench/RESULTS.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/bench/RESULTS.md?plain=1#L5-L7))。
 
-## つかってみる
+- 2026年10月28日に計測
+- Apple M3 Max(14コア・36GB)
+- TypeScript 7.1 beta と、tsrs 0.20.1(デフォルト / `--fast`)
+- vscode、webpack、next など19のプロジェクト
+- コマンドは `-p <project> --noEmit --incremental false --pretty false`
+- hyperfine で10回(TypeScript は5回)測った中央値
 
-### 入れて動かす
+19のプロジェクトの結果を、TypeScript 7.1 beta と比べてまとめると次のとおりです([同](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/bench/RESULTS.md?plain=1#L15-L61))。
 
-- `pnpm add -D tsrs` → `pnpm exec tsrs --noEmit` で、9日目の tacos を型チェック
-- `--fast` を付けると、チェッカーの数をマシンに合わせて決めたり、キャッシュを増やしたりする。`tsrs` コマンドではデフォルトでオフ(README の Fast mode)
-- `tsrs --init` は未対応なので、tsconfig.json は手で作る(typechecker のドキュメント)
+|        | tsrs               | tsrs --fast        |
+| ------ | ------------------ | ------------------ |
+| 時間   | 1.77〜4.17倍速い   | 1.71〜6.62倍速い   |
+| メモリ | 1.81〜2.64倍少ない | 1.70〜2.75倍少ない |
 
-### 測ってみる
+`--fast` を付けるとさらに速くなりますが、メモリは19のうち13のプロジェクトで、デフォルトより多くなっています。
+また、小さいプロジェクトほど差が縮んでいて、いちばん小さい Compiler では、tsrs も `--fast` も1.7倍ほどの差でした。
+どのプロジェクトでも、TypeScript と tsrs、tsrs `--fast` のエラーの出力(ファイル・位置・コード)は同じだったそうです([同](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/bench/RESULTS.md?plain=1#L65))。
 
-- TypeScript 7.0.2(今の `npm i typescript`、Go の `tsc`)と、tsrs 7.1.0-rc.4(デフォルト / `--fast`)の時間とメモリを、1つのプロジェクトで比べる
-- 測り方は公開ベンチにそろえる: `-p <project> --noEmit --incremental false --pretty false`、hyperfine、メモリは最大 RSS
-- 環境は9日目と同じマシン: Apple M4(10コア)、メモリ 16GB、macOS 27.0.1、Node.js 26.14.0
-- 対象(要確認)
-  - tacos(9日目と同じ、75ファイル)。数十 ms で終わって差が見えないかも
-  - 見えなければ、公開ベンチの projects.json から1つ(vscode か webpack)。16GB で動くか
+ほかにも、いくつか数字が出ています。
 
-## エディタに入れる
+- 16日目で見た Owner の社内コードは、[Owner のブログ](https://building.owner.com/tsrs)のリード文に「80秒が7秒になった」とあります。ただ、80秒は TypeScript 7.0 を1スレッドで動かしたとき、7秒は CI での数字なので、条件は同じではありません。同じ4チェッカーでそろえた表では、TypeScript 7.0.2 で 61.4秒・36.0GiB だったものが、tsrs 0.14.0 で 8.75秒・6.1GiB になっています。公開されていないコードなので、手元では再現できません
+- [Cloudflare のブログ](https://blog.cloudflare.com/typescript-rust-port/)では、TypeScript 7.0 と同じ数のワーカーで比べて、最大8倍速く、メモリは約70%少ないとされています
 
-- VS Code の TypeScript Native Preview 拡張で、`"js/ts.experimental.useTsgo": true` と `"js/ts.tsdk.path": "./node_modules/tsrs/tsdk"` を設定する(typechecker のドキュメント)
-  - macOS と Linux のみ。ほかのエディタは LSP.md
-- 読む: https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/docs/LSP.md(未読)
+## 測ってみる
 
-## なぜ速いのか
+### 計測環境
 
-- 最初の Rust 版は、速いけどメモリは多かった → エージェントにメモリを減らす変更を重ねさせた(Owner のブログ)
-- Owner のブログの表から、効いたものを3つくらい拾う
-  - lazy members: TypeScript は 1,570万個のメンバーのシンボルを作っていたが、読まれたのは 295万個だけ → 必要になってから作る
-  - pointer compression: Symbol を小さくする。1,280万個あるので 489MB 減る
-  - 型チェックが終わったファイルのメモリを先に解放する
-  - work stealing: 手が空いたチェッカーが、ほかのチェッカーの仕事をもらう
-- 変更を入れる基準: 1スレッドの命令数が1%減る・時間が2%減る・最大メモリが5%減る のどれか、しかも出力はバイト単位で同じ(AGENTS.md)
-- 8日目の「Rust だとなぜ速いのか」の GC・メモリ配置の話とつなげる
-- 読む: https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/notes/lazy-members.md 、https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/notes/mem-pointer-compression.md 、https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/notes/mem-free-leaf-files.md 、https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/notes/perf-checker-stealing.md 、https://github.com/oxc-project/tsrs/blob/fd68df6ab5f767989240d66581fd70ce6de4279b/AGENTS.md(未読)
+- Apple M4(10コア)、メモリ 16GB、macOS 27.0.1、Node.js 26.15.0
+- TypeScript 7.0.2(今 `npm i typescript` で入るもの)、TypeScript 7.1.1-rc、tsrs 7.1.0-rc.4(デフォルト / `--fast`)
+- コマンドは公式のベンチと同じ `-p <project> --noEmit --incremental false --pretty false`
+- hyperfine 2.0.0 で、warmup 2回・本計測10回の中央値。メモリは最大 RSS
+- node の起動時間を含めないように、3つともネイティブのバイナリを直接実行
+
+tsrs は TypeScript 7.1 RC の移植なので、7.0.2 とだけ比べると、7.0 から 7.1 で速くなった分も混ざってしまいます。
+そこで、移植元と同じ TypeScript 7.1.1-rc も並べて、Rust にした分を分けて見られるようにしました。
+なお、公式のベンチのようにほかのプロセスが落ち着くのを待つことはしていないので、条件はそこまでそろっていません。
+
+計測には、次のコマンドを使いました。`$tsc70` などは、それぞれのネイティブのバイナリのパスです。
+
+```sh
+args="--noEmit --incremental false --pretty false"
+hyperfine --ignore-failure=1,2 --warmup 2 --runs 10 \
+  -n "TypeScript 7.0.2" "$tsc70 -p $project $args" \
+  -n "TypeScript 7.1.1-rc" "$tsc71 -p $project $args" \
+  -n "tsrs" "$tsrs -p $project $args" \
+  -n "tsrs --fast" "$tsrs -p $project $args --fast"
+```
+
+型エラーがあると終了コードが1か2になるので、`--ignore-failure=1,2` で失敗として扱わないようにしています。
+
+### tacos
+
+まずは9日目と同じ tacos のうち、Web のフロントエンドの `apps/web` を測りました。
+型定義も含めて約770ファイル・約30万行で、型エラーはありません。
+
+| コンパイラ          | 時間   | メモリ  |
+| ------------------- | ------ | ------- |
+| TypeScript 7.0.2    | 151 ms | 337 MiB |
+| TypeScript 7.1.1-rc | 110 ms | 200 MiB |
+| tsrs                | 51 ms  | 117 MiB |
+| tsrs --fast         | 46 ms  | 114 MiB |
+
+移植元の 7.1 RC と比べると、tsrs は約2.2倍速く、メモリは約1.7倍少なくなりました。
+一方で、`--fast` はデフォルトとほとんど変わりません。
+`--fast` では、チェックするファイルが少ないとチェッカーの数を減らす(最低4つ)ので([USAGE.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/USAGE.md?plain=1#L114-L117))、このくらいの規模だとデフォルトの4つとほぼ同じ動きになっているのだと思います。
+公式のベンチで、小さいプロジェクトほど `--fast` とデフォルトの差が縮んでいたのと同じですね。
+
+### webpack
+
+もう少し大きいものとして、公式のベンチにもある webpack を、同じコミット(`b54c5e2`)と同じ手順で用意して測りました([projects.json](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/bench/projects.json#L34-L39))。
+型定義も含めて約1,600ファイル・約66万行です。
+
+| コンパイラ          | 時間   | メモリ    |
+| ------------------- | ------ | --------- |
+| TypeScript 7.0.2    | 937 ms | 1,192 MiB |
+| TypeScript 7.1.1-rc | 558 ms | 678 MiB   |
+| tsrs                | 229 ms | 347 MiB   |
+| tsrs --fast         | 167 ms | 399 MiB   |
+
+7.1 RC と比べると、tsrs は約2.4倍速く、メモリは約2.0倍少なくなりました。
+`--fast` は約3.3倍速いですが、メモリはデフォルトより多く、7.1 RC の約1.7倍少ないにとどまります。
+速くなる代わりにメモリが増えるのは、公式のベンチと同じ傾向です。
+
+公式のベンチの webpack(2.60倍・4.69倍速い)と比べると、とくに `--fast` の伸びが小さめです。
+版が違うのに加えて、公式の M3 Max は14コア、手元の M4 は10コアなので、`--fast` で増やせるチェッカーの数の差が出ているのかなと思います。
+
+また webpack には型エラーがあり、TypeScript 7.1 RC と tsrs、tsrs `--fast` はどれも839件でした。
+出力を比べてみると、3つとも順番まで含めてまったく同じです。
+16日目で見た「本家と同じ結果を出す」が、ここではちゃんと守られていました。
+ちなみに 7.0.2 は848件で、7.0 と 7.1 の違いで結果が少し変わっています。
+
+### 7.0.2 から見ると
+
+今 `npm i typescript` で入る 7.0.2 から tsrs に変えると、webpack では約4.1倍速く、メモリは約3.4倍少なくなります。
+ただ、そのうち 7.0.2 から 7.1 RC にするだけで約1.7倍速くなっているので、Rust にした分は残りの約2.4倍です。
+16日目で見たように、7.1 の最適化の一部は tsrs から取り込まれたものなので、TypeScript を使い続けるだけでも、その恩恵は受けられます。
+
+## なぜ速く、軽いのか
+
+16日目で書いたとおり、最初の Rust 版はメモリをむしろ多く使っていました。
+Owner のブログによると、そこから Claude に Rust でメモリを減らすよくある方法を挙げさせて、方法ごとにサブエージェントを立てて試させたそうです。
+今のリポジトリでも、性能やメモリの変更では、先に notes で同じことを試していないかを探し、命令数とピークメモリの変更前後の数字を付けるルールになっています([AGENTS.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/AGENTS.md?plain=1#L45-L61))。
+
+試したことは notes に残っているので、そのうちいくつかを、デフォルトでも効いているもの、`--fast` で足されるもの、TypeScript 本体にも入ったもの、に分けて見ていきます。
+
+### デフォルトでも効いているもの
+
+**pointer compression**
+
+ポインタは普通8バイトのアドレスですが、tsrs は最初に大きなメモリの塊を1つ確保して、その中にオブジェクトを置いています。
+そのため、ポインタは「塊の先頭からどのくらい離れているか」だけを持てばよく、4バイトで足ります。
+Owner のブログでは、これでピークメモリが14〜15%減り、代わりに CPU の仕事が約6%増えたとされています。
+たとえば Symbol は1つ40バイトから32バイトになり、1,281万個で 489MB から 391MB に減っています([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-pointer-compression.md?plain=1#L201-L203))。
+今は Unix では自動で有効です([同](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-pointer-compression.md?plain=1#L6-L7))。
+
+8日目で見たように、Rust には GC がなく、メモリをどう置くかを自分で決められます。
+オブジェクトを全部1つの塊に置く、という前提があるからこそできる工夫です。
+
+**チェックが終わったファイルを捨てる**
+
+`--noEmit` で1回だけ型チェックするときは、チェックが終わったファイルの構文木などを、その場で捨てています。
+ただし全部ではなく、パスに `.test.` や `/__tests__/`、`.stories.` などが入っていて、どこからも import されないファイルだけです。
+vscode では2,289ファイル・321MB 分を捨てられて、ピークメモリが11〜14%減ったそうです([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-free-leaf-files.md?plain=1#L10-L13))。
+0.20.0 で一度 `--fast` のほうに移りましたが、今はデフォルトでも有効になっています([同](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-free-leaf-files.md?plain=1#L3-L5))。
+
+### `--fast` で足されるもの
+
+`--fast` を付けると、主に次のところが変わります([USAGE.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/USAGE.md?plain=1#L41-L52))。
+
+- **チェッカーの数**: デフォルトは TypeScript と同じ4つ。`--fast` では CPU とプロジェクトの大きさに合わせて、最大32まで増やします
+- **work stealing**: TypeScript はファイルを最初にチェッカーへ配ったら、そのまま全部終わるのを待つので、いちばん遅いチェッカーが全体の時間を決めてしまいます。`--fast` では、手が空いたチェッカーが、ほかのチェッカーのまだ始めていないファイルをもらいます([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/perf-checker-stealing.md?plain=1#L8-L19))
+- **キャッシュなど**: キャッシュを増やしたり、`keyof` の mapped type のメンバーを必要になってから作ったりします
+
+これをデフォルトにしない理由も書かれています([USAGE.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/USAGE.md?plain=1#L68-L74))。
+チェックの順番が変わるので、エラーが増えたり減ったり、終了コードが変わったりすることがあるからです。
+また、チェッカーとキャッシュが増えるぶん、メモリの節約が打ち消されることもあるとされています。
+webpack で `--fast` のほうがメモリが多かったのは、これですね。
+
+### TypeScript 本体にも入ったもの
+
+**lazy members**
+
+Owner の社内コードでは、TypeScript はジェネリックな型のメンバーのシンボルを1,570万個作っていたのに、実際に読まれたのは295万個だけだったそうです(Owner のブログ)。
+たとえば ORM の型で `user.id` しか使わなくても、ほかの何百ものプロパティまで作っていた、ということです。
+そこで、メンバーは必要になったときに作るようにしました。
+
+この考え方は、もともと Max さんが Rust に移植する前に、TypeScript 本体へ出していた PR([#64475](https://github.com/microsoft/TypeScript/pull/64475)、9月27日)のものです。
+tsrs では、それを Rust に持ち込んで使っていました。
+その後 TypeScript チームの Jake Bailey さんが、#64475 などに続く3回目の試みとして作り直し([#64765](https://github.com/microsoft/TypeScript/pull/64765))、それをもとにした Anders Hejlsberg さんの [#64915](https://github.com/microsoft/TypeScript/pull/64915) が TypeScript 本体に入りました。
+今は tsrs も、デフォルトでその TypeScript のコードをそのまま使っています([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/lazy-members.md?plain=1#L5-L9))。
+tsrs と TypeScript の間で、アイデアが行き来している様子が見えて面白いですね。
 
 ## まとめ
+
+手元の計測では、tsrs は移植元の TypeScript 7.1 RC と比べて2倍以上速く、メモリは1.7〜2倍ほど少なくなりました。公式のベンチとも同じくらいの結果です。
+`--fast` を付けるとさらに速くなりますが、メモリが増えることがあり、エラーが変わる可能性もあるので、デフォルトではオフになっています。
+また、今 `npm i typescript` で入る 7.0.2 と比べると、7.1 にするだけでもかなり速くなっていて、Rust にした分はそこからさらに2倍以上、という見え方でした。
+
+速さと軽さは、Rust に書き換えただけで出たものではなく、pointer compression やファイルを捨てる工夫のように、メモリの置き方を自分で決められる Rust だからこそできる工夫を積み重ねた結果でした。
