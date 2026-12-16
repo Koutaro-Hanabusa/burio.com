@@ -10,7 +10,7 @@ publishedAt: "2026-12-07T19:52:38+09:00"
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」7日目の記事です。
 1日目のプロダクトマップでは、Oxc のツールを一覧で紹介しました。
 
-https://zenn.dev/burio16/articles/voidzero-product-map
+https://burio16.com/blog/33
 
 一覧で並べただけでは、それぞれのツールが何をしていて、どこで使われているのかまでは分からないので、TypeScript のコードが動くまでにどんな処理を通るのかを整理しながら、その中で Oxc の各ツールがどこを担当しているのかを見ていきます。
 
@@ -30,7 +30,7 @@ https://zenn.dev/burio16/articles/voidzero-product-map
 ブラウザがファイルを要求すると、dev server はその URL がどのファイルを指すのかを resolve で特定し、読み込んで parse し、TypeScript や JSX をブラウザが実行できる JS に transform して返します。
 2日目で見たように、Vite の dev server はネイティブ ESM でファイルを1つずつ配信するので、ファイル同士をまとめる bundle や、コードを小さくする minify はしません。
 
-https://zenn.dev/burio16/articles/voidzero-what-is-vite
+https://burio16.com/blog/46
 
 ### 本番ビルド
 
