@@ -13,7 +13,7 @@ publishedAt: "2026-12-16T07:44:37+09:00"
 napi-rs は8日目でも、`#[napi]` を付けた関数を JS から呼ぶところまで少しさわりました。
 今日は、この napi-rs をあらためて見ていきます。
 
-https://zenn.dev/burio16/articles/voidzero-why-rust-is-fast
+https://burio16.com/blog/48
 
 ![プロダクトマップ上の napi-rs の位置](./images/voidzero-napi-rs-map.png)
 
