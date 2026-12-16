@@ -1,6 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 12日目]minifier をさわる"
-tags: ["voidzero", "oxc"]
+excerpt: "Oxc の minifier を compress・mangle・whitespace の3段階に分けてさわり、Vite / Rolldown での使われ方と、esbuild・Terser との比較まで見ていきます。"
+tags: ["VoidZero", "Oxc"]
 published: true
 publishedAt: "2026-12-12T20:13:00+09:00"
 ---
