@@ -20,10 +20,9 @@ Vite Task のいちばんの特徴は、タスクが何を読むのかを書か�
 
 Vite Task は、タスクが成功すると(exit code 0)、ターミナルの出力と、書き込んだファイルを保存します([Task Caching](https://viteplus.dev/guide/cache))。
 次に実行するときは、引数、環境変数、入力ファイルの3つが前回から変わっていないかを確かめます。
-どれも変わっていなければキャッシュヒットで、保存しておいた出力を再生し、ファイルを戻して、コマンド自体は実行しません。
+どれも変わっていなければキャッシュヒットで、保存しておいた出力をリプレイし、ファイルを戻して、コマンド自体は実行しません。
 
 ここでいう環境変数は、すべての環境変数ではなく、`cache.env` に書いたものと、`vp build` のようなツールが自分から伝えたものだけです。
-これは後半の「fspy でもわからないもの」で見ます。
 
 外れたときは、実行しつつ、なぜキャッシュにヒットしなかったのかを表示してくれます。
 
@@ -40,12 +39,70 @@ $ vp test ○ cache miss: args changed, executing
 
 ## 入力を書かなくていい
 
-- ふつうのタスクランナーは、何を読むかを glob で書く(要確認: Turborepo と Nx の `inputs` / `outputs` を公式ドキュメントで確かめる)
-  - 書き漏らすと、変えたのにキャッシュが当たる。書きすぎると、関係ない変更で外れる
-- Vite Task は、コマンドが実際に読んだものを記録して、それを入力にする(ファイルシステムトラッキング)
-  - 読んだファイル、存在を確かめたパス(なかったものも)、一覧を取ったディレクトリ、書いたファイル
-  - 書いたファイルは出力として保存し、キャッシュが当たったら戻す
-- 出典: https://viteplus.dev/guide/automatic-data-tracking
+タスクのキャッシュで難しいのは、そのタスクが何を読んで、何を書くのかを正しく知ることです。
+読むものを書き漏らすと、ファイルを変えたのにキャッシュが当たり、古い結果が返ってきます。
+逆に広く書きすぎると、関係のない変更でもキャッシュが外れます。
+
+### Turborepo の場合
+
+たとえば Turborepo では、`turbo.json` にタスクごとの `inputs` と `outputs` を書きます([Configuring tasks | Turborepo](https://turborepo.dev/docs/crafting-your-repository/configuring-tasks))。
+
+```json
+{
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    "spell-check": {
+      "inputs": ["**/*.md", "**/*.mdx"]
+    }
+  }
+}
+```
+
+`inputs` を省くと、そのパッケージの中で Git の管理下にあるファイルすべてが入力になります。
+ただ、パッケージの外にあるファイル、たとえばリポジトリのルートの `tsconfig.json` は入らないので、`$TURBO_ROOT$/tsconfig.json` のように自分で書き足す必要があります([Configuration | Turborepo](https://turborepo.dev/docs/reference/configuration#inputs))。
+
+`outputs` はもっと大事で、書かなければファイルを何もキャッシュしません。
+キャッシュが当たってもログが再生されるだけで、`dist` は戻ってきません。
+
+### Vite Task の場合
+
+Vite Task では、どちらも書かなくてかまいません。
+
+```ts
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  run: {
+    tasks: {
+      build: "vp build",
+    },
+  },
+});
+```
+
+Vite Task は、コマンドが実行中に実際に触ったファイルを記録し、それを入力にします([Automatic Data Tracking | Vite+](https://viteplus.dev/guide/automatic-data-tracking))。
+記録するのは、読んだファイル、存在を確かめたパス、一覧を取ったディレクトリ、書いたファイルの4つです。
+存在を確かめたパスには、なかったものも含まれます。あとからそのファイルが作られれば、キャッシュは外れます。
+書いたファイルは出力として保存され、キャッシュが当たったときに戻されます。
+
+実際に、このブログの `build` を `vp run --cache` で一度実行し、キャッシュの中身を見てみました。
+記録されていたパスは 12,255 件で、内訳は次のとおりです。
+
+| 種類 | 件数 |
+| --- | --- |
+| 中身のハッシュを持つファイル | 5,906 |
+| なかったパス | 3,950 |
+| フォルダ | 2,399 |
+
+なかったパスは、`.postcssrc.json` や `postcss.config.ts` のように、設定ファイルを探して見つからなかったものです。
+また、9,810 件は `node_modules` の中のファイルで、ほかにもリポジトリのルートの `tsconfig.json`・`package.json`・`bun.lock` が入っていました。
+どれも `apps/web` パッケージの外にあるファイルです。
+
+出力も、`dist` だけでなく `.cloudflare` と `.void` の中まで、合わせて 352 ファイルがアーカイブされていました。
+Turborepo で `outputs` に `dist/**` とだけ書いていたら、`.cloudflare` の中身はキャッシュから戻らないところでした。
+これだけのものを手で書くのは現実的ではないので、自動で記録してくれるのはかなりありがたいです。
 
 ## fspy でファイルアクセスを横取りする
 
