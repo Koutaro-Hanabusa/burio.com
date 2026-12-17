@@ -129,7 +129,10 @@ export async function updatePost(env: BlogEnv, id: number, input: PostInput) {
 				tags: JSON.stringify(input.tags),
 				published: input.published ? 1 : 0,
 				charCount: countContentChars(input.content),
-				...(input.publishedAt && { createdAt: input.publishedAt }),
+				// 下書きを入れた時刻ではなく、公開した時刻を公開日にする。再公開しても日付が変わる
+				...(input.publishedAt
+					? { createdAt: input.publishedAt }
+					: input.published && !current.published && { createdAt: new Date() }),
 				updatedAt: new Date(),
 			})
 			.where(eq(posts.id, id));
@@ -175,7 +178,13 @@ export async function setPostPublished(
 	id: number,
 	published: boolean,
 ) {
-	const result = await database(env)
+	const db = database(env);
+	if (published)
+		await db
+			.update(posts)
+			.set({ createdAt: new Date() })
+			.where(and(eq(posts.id, id), eq(posts.published, 0)));
+	const result = await db
 		.update(posts)
 		.set({ published: published ? 1 : 0, updatedAt: new Date() })
 		.where(eq(posts.id, id))

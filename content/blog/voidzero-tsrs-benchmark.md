@@ -2,6 +2,7 @@
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 17日目]tsrs はどのくらいすごいのか計測してみる"
 tags: ["voidzero", "oxc", "typescript", "tsrs"]
 published: true
+publishedAt: "2026-12-17T12:37:29+09:00"
 ---
 
 ## はじめに

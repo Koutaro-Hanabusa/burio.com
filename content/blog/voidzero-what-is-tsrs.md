@@ -2,6 +2,7 @@
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 16日目]tsrs ってなに？"
 tags: ["voidzero", "oxc", "typescript", "tsrs"]
 published: true
+publishedAt: "2026-12-16T18:10:09+09:00"
 ---
 
 ## はじめに
