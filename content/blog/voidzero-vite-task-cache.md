@@ -8,10 +8,13 @@ published: false
 
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」19日目の記事です。
 
-![プロダクトマップ上の Vite Task の位置](./images/voidzero-vite-task-cache-map.png)
+18日目では、Vite+ がどんなものなのかを見ました。
+今日はその中でも目玉になりうる、Vite Task を見ていきたいと思います。
 
-- 18日目で `vp run`(`vpr`)のしくみを見たので、今日はその裏にいる Vite Task のキャッシュ
-- Vite Task のすごさは、タスクの入力を書かなくてもキャッシュが効くこと。それを支えている fspy を、フォークして動かしてみる
+Vite Task のいちばんの特徴は、タスクが何を読むのかを書かなくても、キャッシュが効くことだと思います。
+今日は、そのキャッシュのしくみと、それを支えている fspy を、実際にフォークして動かしながら見ていきます。
+
+![プロダクトマップ上の Vite Task の位置](./images/voidzero-vite-task-cache-map.png)
 
 ## キャッシュのしくみ
 
