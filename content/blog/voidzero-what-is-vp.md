@@ -1,7 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 18日目]Vite+ ってなんだ？"
 tags: ["voidzero", "viteplus"]
-published: false
+published: true
 ---
 
 ## はじめに
