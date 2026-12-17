@@ -18,13 +18,25 @@ Vite Task のいちばんの特徴は、タスクが何を読むのかを書か�
 
 ## キャッシュのしくみ
 
-- 成功したら(exit code 0)、ターミナルの出力と、書いたファイルを保存する
-- 次の実行で比べるのは3つ: 引数、環境変数(`cache.env` に書いたもの)、入力ファイル
-- 全部同じなら、出力を再生してファイルを戻し、コマンドは実行しない
-- 外れたら理由を出す: `cache miss: 'src/utils.ts' modified, executing`
-- キャッシュされるのは `vite.config.ts` の `run.tasks` に書いたタスク。`package.json` の scripts はデフォルトでは対象外(`run.cache.scripts`)
-- 保存先は `node_modules/.vite/task-cache`。中の `v24/cache.db` は SQLite?(要確認)
-- 出典: https://viteplus.dev/guide/cache
+Vite Task は、タスクが成功すると(exit code 0)、ターミナルの出力と、書き込んだファイルを保存します([Task Caching](https://viteplus.dev/guide/cache))。
+次に実行するときは、引数、環境変数、入力ファイルの3つが前回から変わっていないかを確かめます。
+どれも変わっていなければキャッシュヒットで、保存しておいた出力を再生し、ファイルを戻して、コマンド自体は実行しません。
+
+ここでいう環境変数は、すべての環境変数ではなく、`cache.env` に書いたものと、`vp build` のようなツールが自分から伝えたものだけです。
+これは後半の「fspy でもわからないもの」で見ます。
+
+外れたときは、実行しつつ、なぜキャッシュにヒットしなかったのかを表示してくれます。
+
+```
+$ vp lint ○ cache miss: 'src/utils.ts' modified, executing
+$ vp build ○ cache miss: env 'VITE_GREETING' changed, executing
+$ vp test ○ cache miss: args changed, executing
+```
+
+なお、キャッシュされるのは `vite.config.ts` の `run.tasks` に書いたタスクだけで、`package.json` の scripts はデフォルトではキャッシュされません(`run.cache.scripts` で変えられます)。
+
+キャッシュは `node_modules/.vite/task-cache` に保存されます。
+手元の `v24/cache.db` をのぞいてみると、中身は SQLite で、`cache_entries` と `task_fingerprints` の2つのテーブルがありました。
 
 ## 入力を書かなくていい
 
