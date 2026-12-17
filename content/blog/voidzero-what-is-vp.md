@@ -20,21 +20,26 @@ https://slide.burio16.com/vite-plus-retro-v2/
 ## Vite+ ってなんだ？
 
 Vite+ は、Web 開発に使うツールを `vp` という1つのコマンドにまとめた統合ツールチェーンです。
-2026年3月13日にアルファ版が公開され([Announcing Vite+ Alpha](https://voidzero.dev/posts/announcing-vite-plus-alpha))、9月28日に 1.0 になりました([Announcing Vite+ 1.0](https://voidzero.dev/posts/announcing-vite-plus-1-0))。
+2026年3月13日にアルファ版が公開され([Announcing Vite+ Alpha](https://voidzero.dev/posts/announcing-vite-plus-alpha))、7月2日にベータ版([Announcing Vite+ Beta](https://voidzero.dev/posts/announcing-vite-plus-beta))、9月28日に 1.0 になりました([Announcing Vite+ 1.0](https://voidzero.dev/posts/announcing-vite-plus-1-0))。
 執筆時点の最新は [v1.11.0](https://github.com/voidzero-dev/vite-plus/releases/tag/v1.11.0) です。
+
+実は、2025年10月に発表されたときの Vite+ は、有料の製品になる予定でした。
+個人や OSS、小さな会社は無料で、スタートアップは年額の定額、大企業は個別の料金にして、得たお金を Vite+ を支える OSS に回す、という計画です([Announcing Vite+](https://voidzero.dev/posts/announcing-vite-plus))。
+ですが、アルファ版の公開とあわせて MIT ライセンスの OSS になりました。
+どの機能を有料にするかを議論するのに疲れた、とも書かれています([Announcing Vite+ Alpha](https://voidzero.dev/posts/announcing-vite-plus-alpha))。
 
 `vp` のコマンドと、中で動いているツールは次のとおりです([Getting Started](https://viteplus.dev/guide/))。
 ほとんどがここまでの回で見てきたツールなので、対応する回も並べておきます。
 
-| コマンド                | 中で動いているもの                 | 回       |
-| ----------------------- | ---------------------------------- | -------- |
-| `vp dev` / `vp build`   | Vite(Rolldown・Oxc)                | 2・3日目 |
-| `vp test`               | Vitest                             | 5・6日目 |
-| `vp lint` / `vp fmt`    | Oxlint / Oxfmt                     | 9日目    |
-| `vpx`                   | oxc-node(TS のファイルを実行する) | 14日目   |
-| `vp run`                | Vite Task                          | 19日目   |
-| `vp pack`               | tsdown                             | 20日目   |
-| `vp install` / `vp env` | パッケージマネージャと Node.js の管理 | —        |
+| コマンド                | 中で動いているもの                    | 回           |
+| ----------------------- | ------------------------------------- | ------------ |
+| `vp dev` / `vp build`   | Vite(Rolldown・Oxc)                   | 2・3日目     |
+| `vp test`               | Vitest                                | 5・6日目     |
+| `vp lint` / `vp fmt`    | Oxlint / Oxfmt                        | 9日目        |
+| `vpx`                   | oxc-node(TS のファイルを実行する)     | 14日目       |
+| `vp run`                | Vite Task                             | 19日目       |
+| `vp pack`               | tsdown                                | 20日目(予定) |
+| `vp install` / `vp env` | パッケージマネージャと Node.js の管理 | —            |
 
 `vp check` を使うと、フォーマット・lint・型チェックを1回でまとめて実行することもできます。
 
@@ -48,13 +53,18 @@ export default defineConfig({
 	test: { ... }, // Vitest
 	fmt: { ... }, // Oxfmt
 	lint: { ... }, // Oxlint
-	staged: { ... }, // コミット前のチェック
 });
 ```
 
 ちなみに、Vite+ という名前ですが、アプリのビルドが Vite でなくても入れられます。
 `vp build` などの組み込みのコマンドとは別に、`package.json` の scripts は `vp run <script>` で動かせるからです([Built-in Commands vs Scripts](https://viteplus.dev/guide/run#built-in-commands-vs-scripts))。
 私のスライドのリポジトリも、Next.js の `next build` はそのままで Vite+ に移行しました([PR #220](https://github.com/Koutaro-Hanabusa/myslides/pull/220))。
+
+なので、Vite+ という名前は少し分かりにくいと思っています。
+Vite+ Beta が Hacker News に出たときも、「名前に + が付いているとサブスクを連想する」「Vite がよくなったものではないので紛らわしい」といったコメントが付いていました([Hacker News](https://news.ycombinator.com/item?id=48760325))。
+最初の発表では `vite test` や `vite lint` のように `vite` コマンドを広げる形で紹介されていたので([Announcing Vite+](https://voidzero.dev/posts/announcing-vite-plus))、そのころは Vite+ という名前がしっくりきていたのかもしれません。
+今は VoidZero から Void も出ているので、社名に合わせて Zero のような名前にしたほうがかっこよかったのでは、とたまに思います w(GitHub で検索すると出てくるので、既出っぽいです)
+命名についての議論などご存知のかたがいたら是非教えてください！
 
 ## なんで作られた？
 
@@ -64,8 +74,11 @@ export default defineConfig({
 そこで Vite+ は、これらを1つのパッケージにまとめ、`vp dev`・`vp check`・`vp test`・`vp build` という同じ入口から使えるようにしています。
 Vite がフロントエンドのツールのしくみを考え直して大きく速くしたように、同じ考え方を開発の流れ全体に広げる、というのが Vite+ の考え方のようです。
 
-Rust で書かれたツールチェーンの多くは、速い一方で、既存のツールと組み合わせにくかったり、JavaScript で拡張できなかったりします。
+同じページには、Rust で書かれたツールチェーンの多くは、速い一方で既存のツールと互換性がなかったり、JavaScript で拡張できなかったりする、とも書かれています。
 Vite+ は、15日目で見た napi-rs で Rust と JavaScript をつなぐことで、設定や拡張は JavaScript のまま書けるようにしています。
+
+開発に使うツールを1つにまとめようとした例としては、以前に Rome がありました。
+Rome は formatter・linter・bundler などをまとめることを目指していましたが([rome/tools](https://github.com/rome/tools))、2023年にリポジトリがアーカイブされ、今は公式のフォークである Biome が引き継いでいます([Announcing Biome](https://biomejs.dev/blog/annoucing-biome))。
 
 ## 気になったこと
 
@@ -169,7 +182,7 @@ Rust の `vp` はそれ自体が実行ファイルなので、`argv[0]` に `vpr
 ソースは v1.11.0 のものを読みました。
 手元の v1.9.0 でも、`dist/bin.js` に同じ書き換えがあり、グローバルの `vpr --help` が `vp run` のヘルプを出すことを確認しています。
 
-### まだ入っていないもの：`vp release`
+### 気になっている機能：`vp release`
 
 Vite+ にも、`vp pm publish` でパッケージマネージャの publish を呼ぶコマンドはあります([publish](https://viteplus.dev/guide/package-management/publish))。
 ただ、バージョンを決めて changelog や git tag を作るところまでまとめて面倒を見るコマンドはまだありません。
@@ -193,10 +206,15 @@ PR 上では、Issue を立てた alvarosabu さんが nx release のドキュ�
 
 今のところ、バージョン上げや changelog を自動でやりたければ、changesets などを別に用意することになります。
 Vite+ がまとめているのは開発からビルド、publish の呼び出しまでで、リリースの準備はまだ外にある、という見方ができそうです。
+私はデザインシステムで changesets を使っていて、major などの上げ幅を手で判断して changeset のファイルを作り、パッケージを更新しています。
+`vp release` が入ったら、こちらに乗り換えたいと思っています。
+Conventional Commits から上げ幅を自動で決めるとなると、人がコミットメッセージを書く場合は `feat!:` の付け忘れのような漏れがありそうです。
+ただ、AI にコミットを書かせることが増えた今なら、そこまで心配しなくてもよいのかもしれません。
 
 ## まとめ
 
 Vite+ は、ここまでの回で見てきた Vite・Vitest・Oxc・tsdown・Vite Task を `vp` という1つのコマンドから使えるようにした統合ツールチェーンでした。
+以前 Rome が目指していた「開発に使うツールを1つにまとめる」という道を、VoidZero が形にしつつあるのはとても素晴らしいと思います。
 `vpr` は、グローバルの Rust の `vp` でも、プロジェクトの JavaScript の入口でも、起動した名前を見て `vp run` に読み替えているだけで、そこから先は napi-rs を通して Rust 側に渡っていました。
 
 `vp release` はまだ PR の段階ですが、入れば公開まで `vp` で完結しそうなので楽しみです。
