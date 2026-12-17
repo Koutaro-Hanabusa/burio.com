@@ -135,4 +135,13 @@ describe("syncPost", () => {
 		expect(put).toHaveBeenCalledWith("blog/3.md", "# 本文", expect.anything());
 		expect(db.updated[0]).toMatchObject({ title: "同期", published: 1 });
 	});
+
+	it.each([
+		["下書きを公開したら公開日を今にする", 0, true],
+		["公開済みの記事を直しても公開日は変えない", 1, false],
+	])("%s", async (_case, published, stamped) => {
+		db.rows = [{ id: 3, title: "旧", slug: "my-post", tags: "[]", published }];
+		await syncPost(env().bindings, "my-post", input);
+		expect("createdAt" in db.updated[0]).toBe(stamped);
+	});
 });
