@@ -1,0 +1,30 @@
+Release: staging → main
+## リリース準備完了
+
+stagingブランチの変更をmainにマージして本番環境へリリースします。
+
+### 変更内容
+
+<% pull_requests.each do |pr| -%>
+<%= pr.to_checklist_item %>
+<% end -%>
+
+### デプロイフロー
+
+このPRのマージ前に確認する項目：
+
+1. Void アプリの CI が通過していること
+2. 単一の Void Worker が両ドメインを受ける設定になっていること
+   - https://api.burio16.com
+   - https://burio16.com
+
+### チェックリスト
+
+- [ ] すべてのテストが通過している
+- [ ] staging環境で動作確認済み
+- [ ] データベースマイグレーションが必要な場合は実施済み
+- [ ] 必要に応じてロールバック手順を確認済み
+
+---
+
+🤖 このPRは git-pr-release で自動生成されました
