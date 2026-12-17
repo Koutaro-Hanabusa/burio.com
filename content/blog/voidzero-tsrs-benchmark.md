@@ -166,18 +166,6 @@ Owner のブログでは、これでピークメモリが14〜15%減り、代わ
 vscode では2,289ファイル・321MB 分を捨てられて、ピークメモリが11〜14%減ったそうです([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-free-leaf-files.md?plain=1#L10-L13))。
 0.20.0 で一度 `--fast` のほうに移りましたが、今はデフォルトでも有効になっています([同](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/mem-free-leaf-files.md?plain=1#L3-L5))。
 
-#### ビルドの最適化とメモリの確保の仕方
-
-ここまでの2つはメモリの話でしたが、デフォルトの4チェッカーでも 7.1 RC より2倍以上速かったので、速さのほうでデフォルトでも効いているものも探してみました。
-tsrs のドキュメントには、ビルドの最適化やメモリの置き方の工夫は、デフォルトでも `--fast` でも有効だと書かれています([RUST.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/RUST.md?plain=1#L159-L162))。
-
-- **PGO と fat LTO**: PGO は実際にコードを動かして取ったプロファイルをもとにコンパイラに最適化させる方法で、fat LTO はリンクのときにクレートをまたいでまとめて最適化する方法です。tsrs 同士で比べて、CPU 時間が7〜14%、命令数が13〜14%減ったとされています([notes](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/notes/perf-pgo.md?plain=1#L3-L4))
-- **mimalloc**: メモリを確保する仕組み(アロケータ)を、標準のものから mimalloc に替えています([RUST.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/RUST.md?plain=1#L171))
-- **スレッドごとのアリーナ**: オブジェクトは、pointer compression で見た1つの大きな塊の中に、スレッドごとの置き場(アリーナ)を作って置いています。確実に使われなくなったもの以外は、1つずつ解放しません([RUST.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/RUST.md?plain=1#L172))。Go 版と違って、GC が後から片付ける仕事もありません
-
-ただ、PGO の数字は tsrs 同士で比べたもので、7.1 RC との2倍以上の差のうち、どれがどのくらい効いているかの内訳までは追えませんでした。
-16日目で書いたように、最初の Rust 版の時点で Go 版より速かったので、Rust に書き換えたこと自体の効果も大きいのだと思います。
-
 ### `--fast` で足されるもの
 
 `--fast` を付けると、主に次のところが変わります([USAGE.md](https://github.com/oxc-project/tsrs/blob/64069089a91403a21f5e40e246a00acb9f03ef57/docs/USAGE.md?plain=1#L41-L52))。
@@ -216,4 +204,4 @@ tsrs と TypeScript の間で、アイデアが行き来している様子が見
 ただ、tsrs はまだ正式版ではないので、まずは手元で `tsc` と並べて試してみるくらいから始めるのがいいと思います。
 
 とくに軽さは、Rust に書き換えただけで出たものではなく、pointer compression やファイルを捨てる工夫のように、メモリの置き方を自分で決められる Rust だからこそできる工夫を積み重ねた結果でした。
-速さのほうは、PGO などのビルドの最適化も効いているものの、内訳までは追えなかったので、ここは引き続き見ていきたいです。
+速さのほうは、16日目で書いたように最初の Rust 版の時点で Go 版より速かったので、書き換えたこと自体の効果も大きそうです。ただ、内訳までは追えなかったので、ここは引き続き見ていきたいです。
