@@ -1,7 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 19日目]Vite Task のキャッシュを理解する"
 tags: ["voidzero", "viteplus"]
-published: false
+published: true
 ---
 
 ## はじめに
@@ -37,11 +37,10 @@ $ vp test ○ cache miss: args changed, executing
 キャッシュは `node_modules/.vite/task-cache` に保存されます。
 手元の `v24/cache.db` をのぞいてみると、中身は SQLite で、`cache_entries` と `task_fingerprints` の2つのテーブルがありました。
 
-## 入力を書かなくていい
+## 自動キャッシュ
 
-タスクのキャッシュで難しいのは、そのタスクが何を読んで、何を書くのかを正しく知ることです。
-読むものを書き漏らすと、ファイルを変えたのにキャッシュが当たり、古い結果が返ってきます。
-逆に広く書きすぎると、関係のない変更でもキャッシュが外れます。
+vite taskでは、設定時にinputとoutputを記述する必要が無く、vite task側がよしなに判定してくれるという便利機能付きです。
+
 
 ### Turborepo の場合
 
@@ -83,7 +82,7 @@ export default defineConfig({
 ```
 
 Vite Task は、コマンドが実行中に実際に触ったファイルを記録し、それを入力にします([Automatic Data Tracking | Vite+](https://viteplus.dev/guide/automatic-data-tracking))。
-記録するのは、読んだファイル、存在を確かめたパス、一覧を取ったディレクトリ、書いたファイルの4つです。
+読んだファイル、存在を確かめたパス、一覧を取ったディレクトリ、書いたファイルを記録します。
 存在を確かめたパスには、なかったものも含まれます。あとからそのファイルが作られれば、キャッシュは外れます。
 書いたファイルは出力として保存され、キャッシュが当たったときに戻されます。
 
@@ -104,58 +103,141 @@ Vite Task は、コマンドが実行中に実際に触ったファイルを記�
 Turborepo で `outputs` に `dist/**` とだけ書いていたら、`.cloudflare` の中身はキャッシュから戻らないところでした。
 これだけのものを手で書くのは現実的ではないので、自動で記録してくれるのはかなりありがたいです。
 
+もう一度実行すると、キャッシュが当たって、2.61秒かかっていた `build` が0.22秒で終わりました。
+
 ## fspy でファイルアクセスを横取りする
 
-- 記録しているのは vite-task の `fspy` crate(https://github.com/voidzero-dev/vite-task/blob/b414705dcbf3ab92ea192326ffc7cce225a3952a/crates/fspy/README.md)
+ここまで見てきた自動キャッシュを支えているのが、`fspy` という crate です。
 
-### OS ごとのやり方
+プログラムがファイルを読むとき、最後は OS(カーネル)にファイルを開く命令をします。
+fspy は、その命令の途中に割り込んで、どのパスを触ったかを記録することで自動でのキャッシュを実現しています。
 
-| OS | やり方 |
-| --- | --- |
-| Linux | 自前の launcher と ELF ローダーでプログラムを読み込み、seccomp の `SIGSYS` でファイル系のシステムコールをトラップする。static も glibc も musl も同じように追える |
-| macOS | `DYLD_INSERT_LIBRARIES` で dylib を差し込み、ファイル系の関数呼び出しを横取りする |
-| Windows | Detours で API 呼び出しを横取りする |
+Linux ではカーネルへの頼みごと(システムコール)そのものを、macOS と Windows ではその手前のライブラリの関数呼び出しを横取りしています。
+fspy はこの違いを吸収して、どの OS でも「触ったファイルの一覧」を同じ形で返してくれます。
 
-- システムコールそのものを見ているのは Linux だけ。macOS と Windows はその手前の関数呼び出し
-- 追いきれないときは `TrackingIncomplete` を返す
-  - seccomp が使えない(`SeccompInstallFailed`)、アーキテクチャが違うプロセス(`UnsupportedProcessArchitecture`)
-  - 別アーキテクチャはキャッシュしない、と README にある。seccomp のときも同じか(要確認)
+くわしい説明は [fspy の README](https://github.com/voidzero-dev/vite-task/blob/b414705dcbf3ab92ea192326ffc7cce225a3952a/crates/fspy/README.md) にまとまっています。
 
 ### 動かしてみる
 
-- フォーク(https://github.com/Koutaro-Hanabusa/vite-task)して、`crates/fspy/examples/cli.rs` をビルド。渡したコマンドのファイルアクセスを1行ずつ出す
-  - nightly 固定(`-Z bindeps` が要る)。`cargo build -p fspy --example cli` で16秒ほど
-- 本物の node で、読む・ディレクトリ一覧・書く・ないファイルを読む → `Read`・`ReadDir`・`Write` が残る。ないファイルも `Read` として残る
-- vite-plus の `node` シム経由で `package.json` を1回読む → 56件
-  - シムが Node のバージョンを決めるために `.node-version`・`package.json`・`.nvmrc` を `/` まで探す分と、本物の node の分
-  - 子プロセスの分もまとめて追える
-- 環境: Apple M4、macOS 27.0.1、Node.js 26.15.0、vite-task b414705d
+fspy が実際に何を記録するのかを、vite-task を[フォーク](https://github.com/Koutaro-Hanabusa/vite-task)して確かめてみました。
+vite-task には、渡したコマンドを fspy の下で実行し、触ったパスを1行ずつ出す CLI(`crates/fspy/examples/cli.rs`)が入っているので、これを使います。
 
-### macOS の SIP をどうかわしているか
+手順は [vite-task-cache-playground](https://github.com/Koutaro-Hanabusa/vite-task-cache-playground) にまとめました。
+ビルドには nightly の Rust が要るので(`-Z bindeps` を使うため)、rustup を用意します。
+手元には rustup を入れていないので、nix で一時的に用意して動かしました。
 
-- SIP で守られた `/bin` と `/usr/bin` のバイナリには `DYLD_INSERT_LIBRARIES` が効かない(要確認: Apple の一次資料)
-- fspy は `sh` と `bash` を oils-for-unix に、`cat` や `ls` などを uutils coreutils に差し替えて実行する(https://github.com/voidzero-dev/vite-task/blob/b414705dcbf3ab92ea192326ffc7cce225a3952a/crates/fspy_shared_unix/src/spawn/macos.rs#L13-L71)
-  - 差し替え先のバイナリは build.rs でダウンロードしている(https://github.com/voidzero-dev/vite-task/blob/b414705dcbf3ab92ea192326ffc7cce225a3952a/crates/fspy/build.rs#L71)
-  - `/bin/cat` を追うと、差し替え先の `$TMPDIR/vp_run-501/` のパスが出てくる
-- どちらにもない `/usr/bin` のバイナリは、差し込まずに実行する。キャッシュしない扱いになるか(要確認)
-- Linux の seccomp 版も Docker で動かすか(要確認)
+```sh
+git clone https://github.com/Koutaro-Hanabusa/vite-task-cache-playground.git
+cd vite-task-cache-playground/fspy
+nix shell nixpkgs#rustup -c ./build-fspy.sh # rustup が入っていれば ./build-fspy.sh だけでよい
+./run.sh
+```
 
-## fspy でもわからないもの
+`build-fspy.sh` は vite-task を b414705d で取ってきて CLI をビルドし、`run.sh` は実験を流して結果を `results/` に保存します。
+ビルドは14秒ほどで終わりました。
 
-- 環境変数の読み取りは追えない
-  - タスクは決まった変数(`PATH`・`HOME`・`CI` など)だけを渡したクリーンな環境で動く。それ以外は `cache.env`(キーに入れる)か `cache.untrackedEnv`(渡すだけ)に書く
-- 読んだ理由まではわからない。入力なのか、ツールの一時ファイルなのか
-  - `vp build` と `vp test` は自分から伝える(協調トラッキング)。`VITE_*`・`NODE_ENV`、`node_modules/.vite-temp` など
-  - ほかのツールは `@voidzero-dev/vite-task-client` で伝えられる
-- 出典: https://viteplus.dev/guide/automatic-data-tracking
+まず、本物の node で、ファイルを読む・ディレクトリの一覧を取る・書く・ないファイルを読む・子プロセスで読む、を順に実行しました。
+記録は48件で、それぞれの操作は次のように残りました。
 
-## このブログで試す
+| 操作 | fspy の記録 |
+| --- | --- |
+| `readFileSync("fixtures/input.txt")` | `Read("…/fixtures/input.txt")` |
+| `readdirSync("fixtures")` | `ReadDir("…/fixtures")` |
+| `writeFileSync("out/output.txt", …)` | `Write("…/out/output.txt")` |
+| `readFileSync("fixtures/missing.txt")`(ないファイル) | `Read("…/fixtures/missing.txt")` |
+| 子プロセスの node で `readFileSync("fixtures/child.txt")` | `Read("…/fixtures/child.txt")` |
 
-- 今のこのブログは `vp run --dry-run build` で `⊘ cache disabled`(`build` が `package.json` の script なので)
-- `build` を `run.tasks` に移して、入力を何も書かずに2回目で hit するか(要計測)
-- ファイルを1つ変えて、miss の理由を見る(要計測)
-- `dist` を消しても hit で戻るか(rebuildable)(要計測)
-- 罠: ルートの `check`(`vp lint --fix && vp fmt`)はキャッシュしない
-  - ソースを書き換えるタスクをキャッシュすると、`src` が rebuildable 扱いになり、消しても hit で戻ってしまう
+ないファイルを読もうとした分も、`Read` として残っています。
+fspy が記録するのは「どのパスを、どう触ったか」だけで、ファイルがあったかどうかまでは記録しません。
+それを調べて「なかったパス」として扱っているのは、Vite Task の側です。
+また、子プロセスが読んだファイルも、同じ記録にまとめて入りました。
+
+次に、vite-plus の `node` シム経由で `package.json` を1回だけ読んでみると、記録は89件に増えました。
+シムが Node.js のバージョンを決めるために、`.node-version`・`package.json`・`.nvmrc` を今いるディレクトリから `/` まで探していて、その分も記録に入るためです。
+探すディレクトリの数が変わるので、件数は実行する場所によって変わります。
+
+確かめた環境は、Apple M4、macOS 27.0.1、Node.js 26.15.1、vite-task b414705d です。
+件数には、macOS がプロセスの起動時に読むファイル(`Info.plist` や `~/.CFUserTextEncoding` など)も入るので、実行する環境によって変わります。
+ここの件数は、ターミナルから実行したときのものです。
+キャッシュが当たる・外れる・ファイルが戻る様子も、同じリポジトリの `cache/` で確かめられるようにしてあります。
+
+## Turborepo と速さを比べる
+
+設定の手間は Vite Task のほうが少ないですが、速さはどうなのかも気になったので、測ってみました。
+計測に使ったリポジトリは [turborepo-vite-task-benchmark](https://github.com/Koutaro-Hanabusa/turborepo-vite-task-benchmark) です。
+
+### 計測環境
+
+- Apple M4、macOS 27.0.1、Node.js 24.20.0
+- 対象: pnpm ワークスペース(`packages/core` → `packages/ui` → `apps/web` の3パッケージ、どれも Vite)
+- Turborepo 2.11.5、Vite+ 1.9.0
+- lint・fmt・test・build の4つを、キャッシュが当たったときと当たらないときの両方で実行
+- hyperfine 2.0.0 で、warmup 2回・本計測10回。時間は中央値と最小〜最大、メモリは最大 RSS の中央値
+
+Vite Task は Node の上で動くので、そろえるために、どちらも `node_modules/.bin` から実行しています(Node の起動時間も含みます)。
+測ったあとに、当たったときは3パッケージすべてでキャッシュが当たっていること、当たらないときは3パッケージすべてが実行されていることを確かめました。
+
+計測には、次のコマンドを使いました(lint の場合)。
+
+```sh
+# キャッシュが当たったとき
+hyperfine --warmup 2 --runs 10 --export-json lint.json \
+  -n turbo "node_modules/.bin/turbo run lint --cache=local:rw --cache-dir=.cache/turbo" \
+  -n "Vite Task" "node_modules/.bin/vp run -r --parallel --cache lint"
+
+# キャッシュが当たらないとき
+hyperfine --warmup 2 --runs 10 --export-json lint-miss.json \
+  --prepare true --prepare "node_modules/.bin/vp cache clean" \
+  -n turbo "node_modules/.bin/turbo run lint --cache=local:w --cache-dir=.cache/turbo" \
+  -n "Vite Task" "node_modules/.bin/vp run -r --parallel --cache lint"
+```
+
+キャッシュが当たらないときは、Turborepo には `--cache=local:w` で、キャッシュを読まずに実行して書き込みだけをさせています。
+Vite Task には同じオプションがないので、実行の前に毎回 `vp cache clean` でキャッシュを消しています(`--prepare` で行うので、この時間は含みません)。
+どちらも、タスクを実行してキャッシュに書き込むところまでの時間です。
+
+### キャッシュが当たったとき
+
+| タスク | ランナー  | 時間   | 最小〜最大  | メモリ |
+| ------ | --------- | ------ | ----------- | ------ |
+| lint   | Turborepo | 61 ms  | 59〜72 ms   | 42 MiB |
+|        | Vite Task | 100 ms | 92〜113 ms  | 68 MiB |
+| fmt    | Turborepo | 63 ms  | 60〜69 ms   | 42 MiB |
+|        | Vite Task | 94 ms  | 93〜110 ms  | 68 MiB |
+| test   | Turborepo | 65 ms  | 61〜74 ms   | 42 MiB |
+|        | Vite Task | 100 ms | 95〜111 ms  | 69 MiB |
+| build  | Turborepo | 64 ms  | 60〜100 ms  | 42 MiB |
+|        | Vite Task | 97 ms  | 94〜108 ms  | 68 MiB |
+
+どのタスクでも Vite Task のほうが遅く、Turborepo の1.5〜1.6倍の時間がかかりました。
+メモリも、Turborepo の約42 MiB に対して、Vite Task は約68 MiB でした。
+
+### キャッシュが当たらないとき
+
+| タスク | ランナー  | 時間   | 最小〜最大  | メモリ  |
+| ------ | --------- | ------ | ----------- | ------- |
+| lint   | Turborepo | 295 ms | 292〜320 ms | 112 MiB |
+|        | Vite Task | 242 ms | 235〜252 ms | 112 MiB |
+| fmt    | Turborepo | 293 ms | 291〜311 ms | 111 MiB |
+|        | Vite Task | 241 ms | 236〜301 ms | 112 MiB |
+| test   | Turborepo | 457 ms | 451〜505 ms | 111 MiB |
+|        | Vite Task | 409 ms | 397〜423 ms | 113 MiB |
+| build  | Turborepo | 678 ms | 674〜710 ms | 110 MiB |
+|        | Vite Task | 460 ms | 453〜494 ms | 112 MiB |
+
+こちらは逆に、どのタスクでも Vite Task のほうが速く、Turborepo は Vite Task の1.1〜1.5倍の時間がかかりました。
+キャッシュが当たらないときの Vite Task は、fspy でファイルアクセスを記録しながら実行していますが、それでも速い結果になりました。
+メモリはどちらも約110 MiB で、差はほとんどありませんでした。
+リモートキャッシュは比べていません。
 
 ## まとめ
+
+Vite Task の魔法の部分を、少しは理解できたのかなと思いました。
+
+速さだけで比べると、実はキャッシュが当たったときは Turborepo のほうが速かったですw
+それでも、input を書く手間が減って、よしなにやってくれるのはかなり楽だなと思っています。
+Vite+ という統合されたツールチェインの中で、ほかに設定ファイルを作らずに使えることも考えると、十分だと思います。
+ちなみに、最近の VoidZero はパフォーマンス改善のスピードが驚くほど速いので、すぐに追い抜くかもしれませんね！
+
+しっかりとした説明は、作者の wan9chi さんの [Vue Fes Japan 2026 での登壇](https://vuefes.jp/2026/speaker/wan9chi)を見るのがいいかもしれません。
+まだアーカイブは公開されていないので、楽しみにしておきましょう！
