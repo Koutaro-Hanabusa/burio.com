@@ -9,7 +9,7 @@ published: false
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」21日目の記事です。
 
 - 今日は番外編。Vinext は Cloudflare のプロダクト(`cloudflare/vinext`)で、VoidZero のものではない
-  - 1日目のマップで VoidZero 側に置いたのは間違い。25日目で描き直す
+  - 1日目のプロダクトマップにも入れていない
 - それでも書く理由: Vinext は Next.js を Vite の上で動かしている。ほかのやり方と比べると、Vite に乗る意味が見える
 - 比べるのは Vinext・OpenNext・Upwind の3つ。Upwind は教えてもらって知った
 - 自分は mySlides を、18日目で書いたとおり `next build` のまま Vite+ に移し(PR #220)、6月に OpenNext から vinext に移した([PR #231](https://github.com/Koutaro-Hanabusa/myslides/pull/231))
@@ -48,14 +48,14 @@ Workers で配る
 
 ### OpenNext: ビルドの後
 
-- 2022-11 に SST が AWS 向けに始めた(`sst/open-next`、今の `opennextjs/opennextjs-aws`)
+- 2023 年に SST のコミュニティが AWS Lambda 向けに始めた(リポジトリは 2022-11 にできた `sst/open-next`、今の `opennextjs/opennextjs-aws`)。今は Cloudflare と Netlify も加わり、Cloudflare アダプターは Cloudflare のチームがメンテしている
 - Cloudflare 向けの `@opennextjs/cloudflare` は 2024-09 から。中で `@opennextjs/aws` を使っている
 - `next build` の出力(`.next/`)を、Workers で動く形に作り替える
 - Cloudflare のブログは、非公開の出力を逆算するので Next.js が変わるたびに壊れる(もぐら叩き)と書いている
+- OpenNext は Adapter API を一緒に作った側。16.2 で stable になり「出力を逆算しなくてよくなった」として、AWS・Cloudflare・Netlify 向けに Adapter API に乗った新しいアダプターを作っている(`opennextjs/adapters-api`)
 - 今の Cloudflare のドキュメントでは、既存アプリを保守するためのもので、新しく作るなら vinext を勧めている(2026-10-12 更新)
-- Adapter API 版(`opennextjs/adapters-api`)も作られている
-- 出典: https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/ 、https://blog.cloudflare.com/vinext/
-- 要確認: Adapter API 版の状況。`@opennextjs/cloudflare` が乗り換えるのか
+- 出典: https://opennext.js.org/ 、https://opennext.js.org/news/2026-03-25-3-years-of-opennext 、https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/ 、https://blog.cloudflare.com/vinext/
+- 要確認: Adapter API 版がいつ `@opennextjs/cloudflare` に入るか
 
 ### Upwind: ビルドの中
 
@@ -115,13 +115,13 @@ Workers で配る
 ## さわってみる
 
 - 同じ Next.js アプリを3つでビルドして、Cloudflare にデプロイする
-- 題材は mySlides の vinext 移行前(PR #231 の base `c07d293`)。OpenNext 構成で、`opengraph-image.tsx` がある
+- 要確認: 題材。候補は mySlides の vinext 移行前(PR #231 の base `c07d293`)。OpenNext 構成で、`opengraph-image.tsx` がある
 - 測るもの
   - ビルド時間
   - 出力と Worker のサイズ
   - `next/og` が Workers で動くか(6月に vinext 0.1.8 で 500 になったところ)
   - dev サーバーの起動
-- 要確認: Next.js のバージョンを上げる必要がある(Upwind は 16.2 以降)
+- 要確認: Next.js のバージョンをそろえる必要がある。いちばんきついのは `@opennextjs/cloudflare` の 16.5.2 以降(Upwind は 16.2 以降、今の mySlides は 16.3.7)
 - 要確認: 計測の回数とマシン。6月の数字(OpenNext 13.68s、vinext 6.71s)とは条件がそろわない
 
 ## まとめ
