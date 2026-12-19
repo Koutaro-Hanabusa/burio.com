@@ -1,134 +1,270 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 21日目]番外編: Vinext ってなんだ？OpenNext・Upwind との違い"
 tags: ["voidzero", "vite", "nextjs", "vinext", "opennext", "upwind"]
-published: false
+published: true
 ---
 
 ## はじめに
 
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」21日目の記事です。
 
-- 今日は番外編。Vinext は Cloudflare のプロダクト(`cloudflare/vinext`)で、VoidZero のものではない
-  - 1日目のプロダクトマップにも入れていない
-- それでも書く理由: Vinext は Next.js を Vite の上で動かしている。ほかのやり方と比べると、Vite に乗る意味が見える
-- 比べるのは Vinext・OpenNext・Upwind の3つ。Upwind は教えてもらって知った
-- 自分は mySlides を、18日目で書いたとおり `next build` のまま Vite+ に移し(PR #220)、6月に OpenNext から vinext に移した([PR #231](https://github.com/Koutaro-Hanabusa/myslides/pull/231))
+今日はすこし番外編ぽく、VinextやNext.jsにまつわるものを扱います。
+Vinextについては、Cloudflare のプロダクト(`cloudflare/vinext`)で、VoidZero のものではない認識です。
+最近、Arkor の Upwind というのが熱いということを教えてもらったので、Upwind、OpenNext、Vinext あたりと比べてみたいと思いました。
+
+Laphさんスペシャルサンクス
+https://x.com/R0u9h/status/2131701029809033640
 
 ## そもそも何が問題なのか
 
-- Next.js は Vercel なら `next build` をそのまま動かせる。Vercel が `next build` の結果を、どのページが静的か、どこでサーバーが要るか、キャッシュをどこに置くか、middleware をどう動かすかに読み替えてくれる
-- Vercel 以外では、その読み替えを誰かがやらないといけない。ここが Vercel へのロックインと言われるところ
-- 読み替えるのが OpenNext と Upwind。Vinext は読み替えずに作り直す
+Next.js は Vercel なら `next build` をそのまま動かせます。Vercel が `next build` の結果を、どのページが静的か、どこでサーバーが要るか、キャッシュをどこに置くか、middleware をどう動かすかに読み替えてくれます。
+Vercel 以外では、動作するように何かしらの手を入れる必要があります。これが Vercel へのロックインと言われるところでもあると思っています。
+それを読み替えるのが OpenNext と Upwind です。一方 Vinext は、Next.js そのものを作り直しています。
 - 出典: https://github.com/arkorlab/upwind#what-is-it-for
 
 ### 公式の Adapter API
 
-- 2026-03-18 の Next.js 16.2 で stable になった
-- OpenNext・Netlify・Cloudflare・AWS Amplify・Google Cloud と一緒に作った。Vercel 自身のアダプターも同じ API で公開している
-- ビルド時に、ルート・prerender・静的ファイル・ランタイム・キャッシュのルールを、型付きでバージョンのある形で渡してくれる
-- `next.config` の `adapterPath` で指定し、`modifyConfig` や `onBuildComplete` などのフックで受け取る
-- 出典: https://nextjs.org/blog/next-16-2 、https://nextjs.org/blog/nextjs-across-platforms 、https://nextjs.org/docs/app/api-reference/adapters
-- 読む: Adapter API のサブページ(Creating an Adapter、API Reference、Use Cases、Implementing PPR in an Adapter)、https://nextjs.org/docs/app/api-reference/config/next-config-js/adapterPath
-- 要確認: 2025-03 に RFC、2025-10 の Next.js 16 で alpha という流れは Netlify と OpenNext の記事から(https://opennext.js.org/news/2026-03-25-3-years-of-opennext)。Next.js 側で裏を取る
+この読み替えを、Next.js 公式の仕組みとして用意したのが Adapter API です。
+2025年4月に RFC が出て([RFC: Deployment Adapters API](https://github.com/vercel/next.js/discussions/77740))、2025年10月の Next.js 16 で alpha になり([Next.js 16](https://nextjs.org/blog/next-16))、2026年3月の Next.js 16.2 で stable になりました([Next.js 16.2](https://nextjs.org/blog/next-16-2))。
+OpenNext のメンテナーと、Netlify・Cloudflare・AWS Amplify・Google Cloud のエンジニアと一緒に作ったものです([Next.js Across Platforms](https://nextjs.org/blog/nextjs-across-platforms))。
+
+`next build` のときに、Next.js がアプリの中身を、型が付いていてバージョンのある形で書き出します。
+中身は、ルート、prerender、静的ファイル、どのランタイムで動かすか、依存、キャッシュのルール、ルーティングです。
+アダプターはこれを受け取って、それぞれのホストの仕組みに当てはめます。
+
+アダプターは `next.config` の `adapterPath` で指定し、設定を読み込むときの `modifyConfig` や、ビルドが終わって出力がそろったときの `onBuildComplete` などのフックで受け取ります([Adapters](https://nextjs.org/docs/app/api-reference/adapters))。
+API を壊す変更は、Next.js のメジャーバージョンを上げるときにしか入れないとしています([Next.js Across Platforms](https://nextjs.org/blog/nextjs-across-platforms))。
+
+Vercel 自身のアダプターも同じ API を使っていて、Vercel だけの特別な口はありません([Next.js Across Platforms](https://nextjs.org/blog/nextjs-across-platforms))。Vercel のアダプターも OSS で公開されています([nextjs/adapter-vercel](https://github.com/nextjs/adapter-vercel))。
+
 
 ## どこに介入するか
 
-- 3つは、Next.js の流れのどこに手を入れるかが違う
+3つは、Next.js の流れのどこに手を入れるかが違います。
 
-```text
-自分のコード
-   │  next/* の API          ← Vinext: ここから下を全部作り直す
-next dev / next build(Turbopack)
-   │  Adapter API            ← Upwind: 公式の差し込み口に乗る
-.next/ の出力
-   │                         ← OpenNext: できあがった出力を作り替える
-Workers で配る
-```
-
-- 要確認: 図は描き直す
+![OpenNext・Vinext・Upwind が Next.js の流れのどこに介入するか](./images/voidzero-vinext-intervention.png)
 
 ### OpenNext: ビルドの後
 
-- 2023 年に SST のコミュニティが AWS Lambda 向けに始めた(リポジトリは 2022-11 にできた `sst/open-next`、今の `opennextjs/opennextjs-aws`)。今は Cloudflare と Netlify も加わり、Cloudflare アダプターは Cloudflare のチームがメンテしている
-- Cloudflare 向けの `@opennextjs/cloudflare` は 2024-09 から。中で `@opennextjs/aws` を使っている
-- `next build` の出力(`.next/`)を、Workers で動く形に作り替える
-- Cloudflare のブログは、非公開の出力を逆算するので Next.js が変わるたびに壊れる(もぐら叩き)と書いている
-- OpenNext は Adapter API を一緒に作った側。16.2 で stable になり「出力を逆算しなくてよくなった」として、AWS・Cloudflare・Netlify 向けに Adapter API に乗った新しいアダプターを作っている(`opennextjs/adapters-api`)
-- 今の Cloudflare のドキュメントでは、既存アプリを保守するためのもので、新しく作るなら vinext を勧めている(2026-10-12 更新)
-- 出典: https://opennext.js.org/ 、https://opennext.js.org/news/2026-03-25-3-years-of-opennext 、https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/ 、https://blog.cloudflare.com/vinext/
-- 読む: https://opennext.js.org/cloudflare/howtos/dev-deploy (dev の仕組み)、https://opennext.js.org/cloudflare/known-issues
-- 要確認: Adapter API 版がいつ `@opennextjs/cloudflare` に入るか
+OpenNext は、2023年に SST のコミュニティが、Next.js を AWS Lambda で動かすために始めたプロジェクトです([OpenNext](https://opennext.js.org/))。
+今は Cloudflare と Netlify も加わっていて、AWS 版は SST のコミュニティ、Cloudflare 版は Cloudflare のチーム、Netlify 版は Netlify のチームがメンテしています。
+Cloudflare 向けの `@opennextjs/cloudflare` は 2024年9月からで([npm](https://www.npmjs.com/package/@opennextjs/cloudflare?activeTab=versions))、中で AWS 版の `@opennextjs/aws` を使っています。
 
-### Upwind: ビルドの中
+やっていることは、`next build` の出力(`.next/`)を、Workers で動く形に作り替えることです。
+ただ、この出力は Next.js が仕様として公開しているものではないので、中身を逆算してリバースエンジニアリング的に作り替えるしかありませんでした。
+Cloudflare のブログでも、Next.js のバージョンが変わるたびに壊れて直す「もぐら叩き」になると書かれています([How we rebuilt Next.js with AI in one week](https://blog.cloudflare.com/vinext/))。
 
-- Arkor(株式会社Romanark、札幌)が作っている OSS。2026-09-24 にリポジトリができ、今は 0.6.0(2026-12-16)で 1.0 前
-- `next.config` に `adapterPath` を1行足すと、自分の `next build` の中で adapter が動き、`.arkor/` を書く
-  - `bundle.json`(ルーティング・prerender・cron・Function の一覧)、内容のハッシュで名前を付けたファイル、Function(`app`、`proxy.ts` があれば `middleware`)
-- Adapter API で足りないところは、Next.js の出力にパッチを当てる。パッチは毎日、対応範囲の Next.js と canary で確かめている
-- 出力を配る runtime も自前。静的ファイルや PPR の shell は edge がストレージから返し、動的な部分だけ Function が返す
-- デプロイ先は、自分の Cloudflare アカウント、Node.js、バンドルの仕様を実装したホスト。Arkor Hosting はそのひとつ(アルファ版)
-- `upwind dev` は、自分の `next dev` の前に薄い層を置くだけ
-- 出典: https://github.com/arkorlab/upwind 、https://www.stayingupwind.com/docs/concepts/how-it-works 、https://www.arkor.dev/ja/about
-- 読む: https://github.com/arkorlab/upwind/blob/main/packages/adapter/README.md の「What the adapter reads」「Capabilities declared to Next.js」「What the adapter reaches into」「Not supported」(Adapter API で足りずにパッチを当てている範囲)、https://github.com/arkorlab/upwind/blob/main/packages/adapter/src/patches/index.ts
+OpenNext は、Adapter API を一緒に作った側でもあります。
+16.2 で stable になり、出力を逆算しなくてよくなったので、Adapter API に乗った AWS・Cloudflare・Netlify 向けの新しいアダプターを作っています([3 Years of OpenNext](https://opennext.js.org/news/2026-03-25-3-years-of-opennext))。
+2026年中に出す予定と書かれていましたが、この記事を書いている時点(2026年12月)で npm に出ている `@opennextjs/cloudflare`(1.21.2)は、まだ今までの作り替えるやり方です。
+新しいアダプターは [`opennextjs/adapters-api`](https://github.com/opennextjs/adapters-api) で作られています。
+
+そして今の Cloudflare のドキュメントでは、新しく作る Next.js のアプリには OpenNext ではなく vinext を勧めていて、OpenNext のガイドは今あるアプリを保守するためのもの、という位置づけになっています([OpenNext adapter · Cloudflare Workers docs](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/))。
+
 
 ### Vinext: フレームワークごと置き換える
 
-- Cloudflare が作った Vite プラグイン。Next.js の公開 API(ルーティング、SSR、RSC、Server Actions、middleware、`next/*`、CLI)を Vite の上に作り直した。Next.js のフォークでもラッパーでもない
-- `next build` も Turbopack も使わない。RSC は `@vitejs/plugin-rsc`
-- 作った理由(Cloudflare のブログ): OpenNext は壊れやすい。Adapter API は当時まだ初期で Turbopack に依存し、dev は Node.js でしか動かない
-- 2026-02-13 に最初のコミット、02-24 に公開。エンジニア1人が AI に指示して1週間、約 $1,100
-- 2026-09-28 に 1.0
-- 対象は Next.js 16.x だけ。Workers には `@vinext/cloudflare`、ほかのホストには Nitro を通して出す
-- VoidZero とのつながり
-  - Vite 8(Rolldown)でビルドが速くなる(3日目)
-  - リポジトリが `vp check`・`vp test`・`vp run` を使っている(18・19日目)
-  - Vite の ecosystem-ci に `vinext.ts` がある
+Cloudflare が作った Vite プラグインです。
+Next.js の公開 API(ルーティング、SSR、RSC、Server Actions、middleware、`next/*`、CLI)を Vite の上に作り直しています。
+OpenNext は変更により壊れやすい、Adapter API は当時まだ初期で Turbopack に依存し、dev は Node.js でしか動かないという段階で、cloudflare側はAIも活用しながらがっと作ったようです。
+最初はジョークのように思えましたが、そんなことは無く9月にはv1がリリースされました([Next.js applications, powered by Vite: introducing Vinext 1.0](https://blog.cloudflare.com/vinext-nextjs-on-vite/))。
+
+どうやって Vite の上で動かしているのか、コードを見てみます(2026年12月18日時点の [`f2d6eed`](https://github.com/cloudflare/vinext/tree/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9))。
+
+`next build` は、`app/` を読んでルートを組み立て、サーバー向けとブラウザ向けにビルドしています。
+vinext はこれを、Vite の仕組みに分けて置き換えています。
+
+まず、`vinext()` は Vite のプラグインの配列を返す関数です([index.ts L2258](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/index.ts#L2258))。
+その中で、Vite の environments を `rsc`・`ssr`・`client` の3つに分けています([L5148](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/index.ts#L5148))。
+それぞれ、Server Components を描く環境、HTML を作る環境、ブラウザで動く環境です。
+RSC まわりは自前で書かず、`@vitejs/plugin-rsc` に3つの環境の入口を渡して任せています([L2677](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/index.ts#L2677))。
+
+この入口は実在するファイルではなく、`virtual:vinext-rsc-entry` のような仮想モジュールです。
+Vite がこの仮想モジュールを読みに来たときに([L6216](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/index.ts#L6216))、`app/` を走査してルートの一覧を作り([routing/app-router.ts L87](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/routing/app-router.ts#L87))、そこからサーバーの入口になるコードを文字列で組み立てて返します([entries/app-rsc-entry.ts L844](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/entries/app-rsc-entry.ts#L844))。
+
+最後に、`next/*` の import を差し替えます。
+どの `next/*` をどのファイルに置き換えるかは、26行の JSON にまとまっています([shims/public-shim-map.json](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/shims/public-shim-map.json))。
+
+```jsonc
+// 抜粋
+"next/link": { "shim": "link", "types": "upstream" },
+"next/router": { "shim": "router", "types": "upstream" },
+"next/image": { "shim": "image", "types": "upstream" },
+```
+
+vinext はこれを Vite の alias に入れて([index.ts L4468](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/index.ts#L4468))、`next/link` を import すると vinext の `shims/link.tsx` が読まれるようにしています。
+なので、アプリが `next/*` を import していても、`next` パッケージ自体は動いてないことになります。
+JSON の `"types": "upstream"` は、型だけは本家の `next` パッケージの型定義を写して使う、という指定です([scripts/sync-next-types.mjs](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/scripts/sync-next-types.mjs))。
+
 - 出典: https://blog.cloudflare.com/vinext/ 、https://blog.cloudflare.com/vinext-nextjs-on-vite/ 、https://github.com/cloudflare/vinext
-- 読む: https://github.com/cloudflare/vinext/blob/main/docs/reference/differences.mdx (Next.js との違い)、https://github.com/cloudflare/vinext/blob/main/docs/getting-started/migrating-from-opennext.mdx 、https://github.com/cloudflare/vinext/tree/main/docs/deploying 、https://github.com/cloudflare/vinext/blob/main/docs/caching.mdx
-- 要確認: コントリビューターに VoidZero の人がいるか(断定しない)
+
+### Upwind: ビルドの中
+
+Upwind は、Arkor(株式会社Romanark、札幌)が作っている OSS です([arkorlab/upwind](https://github.com/arkorlab/upwind))。
+2026年9月にリポジトリができたばかりで、今は 0.6.0(2026年12月16日)と、まだ 1.0 前です。
+
+使い方は、`next.config` の `adapterPath` に Upwind の adapter を指定するだけです。
+すると、自分の `next build` の中で adapter が動き、デプロイに必要なものを `.arkor/` に全部書き出します。
+中身は、ルーティングや prerender、Function の一覧を持つ `bundle.json` と、内容のハッシュで名前を付けた静的ファイル、アプリを動かす Function です。
+
+この `.arkor/` を配る runtime も自前で持っています。
+静的ファイルや PPR の shell は edge がストレージから返し、動的な部分だけを Function が返します。
+デプロイ先は、自分の Cloudflare アカウント、Arkor のホスティング(アルファ版)も使用可能です。
+
+Upwind がいちばん大事にしているのは、Next.js を Next.js のまま動かすことだと思います。
+README の「Why Upwind」の最初の項目は「It is still your Next.js.」で、フォークもラッパーもなく、ページの中で Upwind を import する必要もないと書いています([README.md L259](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/README.md?plain=1#L259))。
+`upwind dev` も、自分のプロジェクトの Next.js をそのまま動かします。
+Next.js を動かさずに API だけをそろえる Vinext とは、ちょうど逆の考え方になっていそうです。
+
+コードも見てみます(2026年12月19日時点の [`e986425`](https://github.com/arkorlab/upwind/tree/e986425b56b986ae213aeaf3b133dccff801ce32))。
+
+Upwind の adapter は、Adapter API の3つのフックを実装しています([index.ts L744](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/index.ts#L744))。
+
+- `getCapabilities`: 対応している機能を Next.js に伝える(Next.js 16.5 から)
+- `modifyConfig`: `next build` が設定を読むときに、設定を書き換える
+- `onBuildComplete`: ビルドが終わったときに、Next.js から出力の一覧を受け取る
+
+`onBuildComplete` では、受け取った出力から Function を Rolldown でバンドルし直し([function.ts L265](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/function.ts#L265))、最後に `bundle.json` を書きます([index.ts L407](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/index.ts#L407))。
+ここで Rolldown が出てくるのは、このカレンダー的にはうれしいところで、adapter は `rolldown` と `oxc-parser` に依存しています([package.json](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/package.json))。
+
+Adapter API だけでは足りないところは、Next.js が出力したファイルにパッチを当てて直しています([patches/](https://github.com/arkorlab/upwind/tree/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/patches))。
+パッチは、ファイルの中身を受け取って、書き換えた中身を返すだけの関数で、Rolldown のプラグインから当てます。
+おもしろいのは、パッチが何か所書き換えるはずかを知っていて、数が合わなければビルドを落とすところです([patches/types.ts](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/patches/types.ts))。
+Next.js 側のコードが変わっても、デプロイした後ではなく、ビルドの時点で気づけます。
+さらに、対応している一番古い Next.js から canary まで、毎日パッチを当てて確かめています([next-matrix.yaml](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/.github/workflows/next-matrix.yaml))。
+canary は、落ちても CI を失敗にしない予報として回しています。
+
+具体的な例として、`next/og` のパッチ([patches/vercel-og.ts](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/patches/vercel-og.ts))を見てみます。
+Turbopack が `next/og` のために出す chunk は、`externalImport("next/dist/compiled/@vercel/og/index.node.js")` の1行で、Workers ではこれを読めません。
+そこでパッチで、edge 向けにビルドされた `index.edge.js` を `import()` する形に書き換えています([L66](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/packages/adapter/src/patches/vercel-og.ts#L66))。
+また、`@vercel/og` はフォントを `import.meta.url` から fetch するので、Workers では開けません。
+Upwind はフォントを Function に同梱して、仮想ファイルシステムから読ませています。
+
+このフォントの問題は Vinext でも起きていて、Vinext は Vite のプラグインで、ビルドするときにフォントを埋め込んで直しています([plugins/og-assets.ts](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/plugins/og-assets.ts))。
+同じ問題でも、Vinext は `next/og` ごと自前のものに差し替えたうえで直し、Upwind は Next.js が出したものを使いながら中身を書き換えて直しています。
+介入する場所の違いが、そのまま直し方の違いになっています。
+
+- 出典: https://github.com/arkorlab/upwind 、https://www.stayingupwind.com/docs/concepts/how-it-works 、https://www.arkor.dev/ja/about
 
 ## できることの違い
 
-- 介入する場所が違うので、できることも違う
-  - `next build` を使う OpenNext と Upwind は、Next.js の機能が基本そのまま動く
-  - 作り直す Vinext は、作り直した分しか動かない。その代わりビルドが速く、Vite のプラグインが使える
+介入する場所が違うので、できることも違います。
+OpenNext と Upwind は、ビルドそのものは Next.js がやるので、機能は Next.js の実装がそのまま使われます。
+ただし、Workers で動く形にする作り替えやパッチが、Next.js の変更に追いつけるかどうかにかかっています。
+Vinext は Next.js を動かさないので、作り直した分しか動きません。
+その代わり、ビルドは Vite でやるので、Vite のプラグインが使えます。
 
 ### やり方の表
 
-|                  | OpenNext                  | Upwind                                 | Vinext                         |
-| ---------------- | ------------------------- | -------------------------------------- | ------------------------------ |
-| 介入する場所     | ビルドの後                | ビルドの中                             | フレームワークごと             |
-| ビルド           | `next build`              | `next build`                           | Vite                           |
-| dev              | 要確認                    | `next dev` + 前段の層                  | Vite                           |
-| 対応する Next.js | 要確認                    | 16.2 以降の 16.x                       | 16.x                           |
-| デプロイ先       | Cloudflare(AWS 版もある) | 自分の Cloudflare、Node.js、対応ホスト | Cloudflare、Nitro を通してほか |
+|                  | OpenNext                                  | Vinext                         | Upwind                                 |
+| ---------------- | ----------------------------------------- | ------------------------------ | -------------------------------------- |
+| 介入する場所     | ビルドの後                                | フレームワークごと             | ビルドの中                             |
+| ビルド           | `next build`                              | Vite                           | `next build`                           |
+| dev              | `next dev`(Workers で試すのは `preview`) | Vite                           | `next dev` + 前段の層                  |
+| 対応する Next.js | 15 の最新マイナーと 16                    | 16.x の API                    | 16.2 以降の 16.x                       |
+| デプロイ先       | Cloudflare(AWS 版もある)                 | Cloudflare、Nitro を通してほか | 自分の Cloudflare、Node.js、対応ホスト |
 
-- 要確認: `@opennextjs/cloudflare` の対応する Next.js(`package.json` では `>=15.5.31 <16 || >=16.5.2`)
+OpenNext は、変換に時間がかかるので、開発中は変換せずに `next dev` を使うよう勧めています([Develop and deploy](https://opennext.js.org/cloudflare/howtos/dev-deploy))。
+`next.config` で `initOpenNextCloudflareForDev()` を呼ぶと、`next dev` の中から Cloudflare のバインディングが使えます。
+Workers のランタイムで動くかを確かめるのは、ビルドしてから `opennextjs-cloudflare preview` で、という流れです。
+
+16 系に限ると、対応する Next.js は OpenNext がいちばん狭いです。
+ドキュメントでは「16 のすべてと 15 の最新マイナー」ですが、セキュリティ修正のたびに下限が上がり、今の 1.21.2 では `>=15.5.31 <16 || >=16.5.2` です([OpenNext Cloudflare](https://opennext.js.org/cloudflare))。
+Vinext は `next` パッケージを使わないので、「Next.js 16.x の API に合わせている」という意味での 16.x です。
 
 ### 機能の表
 
-- PPR・Cache Components、`"use cache"`、ISR、`next/og`、Node.js の middleware を並べる
-- 各ドキュメントの記述から
-  - OpenNext: PPR と `"use cache"` は experimental、Node.js の middleware は未対応
-  - Upwind: PPR・Cache Components・`"use cache"`・`next/og`・WebAssembly まで動くと書いている。未対応は edge runtime のルートの再検証、`experimental.optimizeCss` など
-  - Vinext: `"use cache"` は限定的、Cache Components は後回し
-- 互換性の数字は並べない。測っているものが違う
-  - Vinext: Next.js 16 の API の 94%(2月)、要望の多い機能のテストで 99% 超(1.0、Cache Components を除く)
-  - Arkor: Next.js のデプロイテストのアサーションの 99.90%(自分たちで測った数字で、スキップの 5,868 件は分母に入れていない)
+それぞれのドキュメントに書いてあることを並べると、こうなります。
+
+|                                   | OpenNext                  | Vinext                                | Upwind                       |
+| --------------------------------- | ------------------------- | ------------------------------------- | ---------------------------- |
+| PPR・Cache Components             | PPR は対応一覧にある      | まだ不完全                            | 対応(shell を edge から返す) |
+| `"use cache"`                     | 対応                      | 対応                                  | 対応                         |
+| ISR                               | 対応                      | 対応                                  | 対応                         |
+| `next/og`                         | 対応一覧にない            | 対応(shim)                            | 対応(パッチ)                 |
+| Node.js の middleware(`proxy.ts`) | experimental(1.20.3 から) | 対応                                  | 対応(別の Function にもなる) |
+
+出典は、OpenNext が [OpenNext Cloudflare](https://opennext.js.org/cloudflare) の Supported Next.js features、Vinext が [README](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/README.md) と [differences.mdx](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/docs/reference/differences.mdx)、Upwind が [README](https://github.com/arkorlab/upwind/blob/e986425b56b986ae213aeaf3b133dccff801ce32/README.md) です。
+どれも書いてあるだけで、今回は実際に動くかまでは確かめていません。
+
+表に出ない違いもあります。
+Vinext は `next build` をしないので、ページが静的か動的かを、ビルドのときではなくリクエストのときに決めています。
+描画中に `headers()` や `cookies()` が呼ばれるとフラグを立て([shims/headers.ts L893](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/shims/headers.ts#L893))、描き終わったときにフラグが立っていたらキャッシュに書きません([server/app-page-cache-finalizer.ts L596](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/packages/vinext/src/server/app-page-cache-finalizer.ts#L596))。
+そのため、RSC だけを描くクライアントナビゲーションでは、`"use client"` のページが `searchParams` を読んでいても気づけない、といったズレがあります([differences.mdx の Caching](https://github.com/cloudflare/vinext/blob/f2d6eed97c8aa780e0a94b0a5b328083eddb07a9/docs/reference/differences.mdx))。
+
+互換性の数字もそれぞれ出していますが、測っているものが違うので並べません。
+Vinext は、2月の時点で Next.js 16 の API の 94%([How we rebuilt Next.js with AI in one week](https://blog.cloudflare.com/vinext/))、1.0 では要望の多い機能のテストで 99% 超(Cache Components を除く)としています([Next.js applications, powered by Vite: introducing Vinext 1.0](https://blog.cloudflare.com/vinext-nextjs-on-vite/))。
+Arkor は、Next.js のデプロイテストのアサーションの 99.90% としていますが、自分たちで測った数字で、スキップした 5,868 件は分母に入っていません([Next.js Adapter API のテスト通過状況](https://www.arkor.dev/ja/adapter-api)、2026年11月5日の実行)。
 
 ## さわってみる
 
-- 同じ Next.js アプリを3つでビルドして、Cloudflare にデプロイする
-- 要確認: 題材。候補は mySlides の vinext 移行前(PR #231 の base `c07d293`)。OpenNext 構成で、`opengraph-image.tsx` がある
-- 測るもの
-  - ビルド時間
-  - 出力と Worker のサイズ
-  - `next/og` が Workers で動くか(6月に vinext 0.1.8 で 500 になったところ)
-  - dev サーバーの起動
-- 要確認: Next.js のバージョンをそろえる必要がある。いちばんきついのは `@opennextjs/cloudflare` の 16.5.2 以降(Upwind は 16.2 以降、今の mySlides は 16.3.7)
-- 要確認: 計測の回数とマシン。6月の数字(OpenNext 13.68s、vinext 6.71s)とは条件がそろわない
+デプロイまでするのは大変なので、同じ Next.js アプリを4通りにビルドして、ビルド時間と成果物を比べてみました。
+OpenNext・Vinext・Upwind に加えて、基準として素の Next.js(`next build`)も入れています。
+OpenNext と Upwind は中で `next build` を走らせていて、Vinext はそれを置き換えているので、素の `next build` と比べるとそれぞれの差が見えるはずです。
+
+検証に使ったリポジトリはこちらです。
+
+https://github.com/Koutaro-Hanabusa/nextjs-workers-build-benchmark
+
+### 条件
+
+題材は、静的なページ、`cookies()` を読むページ、動的な OG 画像(`next/og`)の3つだけの小さなアプリです([shared/app](https://github.com/Koutaro-Hanabusa/nextjs-workers-build-benchmark/tree/main/shared/app))。
+OG 画像には `generateStaticParams` を付けていないので、リクエストのたびに描かれ、`@vercel/og` がサーバー側に入ります。
+
+- Next.js は 16.5.2(`@opennextjs/cloudflare` 1.21.2 が受け付ける 16 系で一番低い版)
+- `next build` の型チェックは切る(Vinext は型チェックをしないので)
+- OpenNext はキャッシュなし、Vinext は `vinext init` でキャッシュなし・画像最適化なし・prerender なし、Upwind は初期設定のまま
+- Apple M4 で、hyperfine で5回測った平均(ウォームアップ1回)。毎回ビルドの出力とキャッシュを消してから測る
+
+Vinext だけは prerender なしなので、ほかの3つと違って静的なページをビルドのときに描いていません。
+
+### ビルド時間
+
+|          | ビルド時間 | 素の Next.js と比べて |
+| -------- | ---------: | --------------------: |
+| Next.js  |     1.76 秒 |                  1.00 |
+| OpenNext |     6.44 秒 |               3.65 倍 |
+| Vinext   |     2.31 秒 |               1.31 倍 |
+| Upwind   |     6.95 秒 |               3.94 倍 |
+
+OpenNext と Upwind は、素の `next build` よりおおよそ5秒長くかかりました。
+この差が、OpenNext では出力の作り替え、Upwind では Function のバンドルにかかった時間だと思います。
+
+意外だったのは、Vinext が素の `next build` より少し遅かったことです。
+ただ、このアプリは5ルートしかないので、時間の大半は起動などの決まった部分だと思います。
+アプリが大きくなったときにどうなるかは、今回は測れていません。
+
+### 成果物
+
+|          | 出力                  | ファイル数 | Worker のサイズ(gzip) |
+| -------- | --------------------- | ---------: | --------------------: |
+| Next.js  | `.next/`              |        207 |  (参考)314.5 KiB |
+| OpenNext | `.open-next/`         |      1,130 |          1,740.3 KiB |
+| Vinext   | `.cloudflare/output/` |        181 |          1,266.5 KiB |
+| Upwind   | `.arkor/`             |         58 |          1,448.2 KiB |
+
+Worker のサイズは、Worker としてアップロードするものを、ファイルごとに gzip して足したものです。
+OpenNext は `wrangler deploy --dry-run` の出力、Vinext は Worker のバンドル、Upwind は `bundle.json` に書かれた Function のモジュールを数えています。
+素の Next.js は Worker ではなく、`@vercel/og` も実行時に `node_modules` から読むので、参考の値です([results/inspect.md](https://github.com/Koutaro-Hanabusa/nextjs-workers-build-benchmark/blob/main/results/inspect.md))。
+
+OpenNext の `.open-next/` は 1,130 ファイルと、ほかより桁がひとつ多くなりました。
+`node_modules` をコピーしたうえで作り替えていて、`@vercel/og` も node 版と edge 版の両方が入っていました。
+Upwind の `.arkor/` は、内容のハッシュで名前を付けたファイルが並んでいるだけで、ファイル数がいちばん少ないです。
+ファイル名は中身の SHA-256 で、どの URL のファイルかは `bundle.json` が対応表として持っています。
+中身が変わらなければ名前も変わらないので、次のデプロイで上げ直さなくて済む、という作りです。
+静的ファイルは Next.js が出したままのもの、Function は Upwind がバンドルし直してパッチを当てたあとのものの、ハッシュになっていました。
+Worker のサイズは、Vinext がいちばん小さくなりました。
 
 ## まとめ
 
-- 介入する場所で、速さと互換性のどちらを取るかが決まる
-- 22日目は、VoidZero 自身が Cloudflare で Vite のフルスタックを動かす答え、Void
+今日は OpenNext・Vinext・Upwind と Next.js をいろんなところで動かすアプローチをとっているものたちを見てみました。
+
+介入する場所が違うと、何を手放すかも違うと感じました。
+Vinext は Next.js そのものを手放す代わりに Vite に乗れて、OpenNext と Upwind は Next.js を手放さない代わりに、ビルドの後処理(今回は約5秒)と、Next.js の変更を追いかけ続ける手間を引き受けています。
+同じ `next/og` のフォントの問題でも、Vinext は Vite のプラグインで、Upwind は Next.js の出力へのパッチで直していたのが、その違いをよく表していると思います。
+
+ビルド時間は、今回の小さいアプリでは、Vinext も素の `next build` より速くはなりませんでした。
+Vite に乗る良さが速さにも出てくるのかは、もう少し大きいアプリで試してみたいなと思いました。
+
+そして、Upwind を開発している Arkor はこれから流行るのではないかと思いました！
+Laphさんが目を付ける理由もなんとなくわかった気がします。私もこれからの動きをウォッチしておきたいです。
