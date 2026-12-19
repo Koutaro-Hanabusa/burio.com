@@ -1,7 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 22日目]Void の概要を理解する"
 tags: ["voidzero", "void"]
-published: false
+published: true
 ---
 
 ## はじめに
