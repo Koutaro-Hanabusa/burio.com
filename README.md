@@ -18,23 +18,37 @@
 - [Framer Motion](https://www.framer.com/motion/) / [React Three Fiber](https://r3f.docs.pmnd.rs)
 - [Drizzle ORM](https://orm.drizzle.team) + [Cloudflare D1](https://developers.cloudflare.com/d1/)
 - [Cloudflare R2](https://developers.cloudflare.com/r2/)（ブログ本文の Markdown ストレージ）
-- [@cf-wasm/og](https://github.com/cf-wasm/og)（OG 画像生成）
+- [Void の OG 画像](https://void.cloud/guide/og-images)（`void/image`、記事ごとの OG 画像生成）
 
-開発は `vp run dev`、検証は `vp check`、`vp test run`、`vp run check-types`、`vp run build`。Void の型は型検査前に `void prepare` で生成する。記事は `/admin/blog` から管理する。
+開発は `vp run dev`、検証は `vp check`、`vp test run`、`vp run check-types`、`vp run build`。Void の型は型検査前に `void prepare` で生成する。
 
-既存 D1/R2 のリソース ID とスキーマは `apps/web/void.config.ts`、`apps/web/drizzle/migrations` に保持する。認証用 migration は `apps/web/src/db/migrations` で管理し、既存テーブル用の旧 migration は自動適用しない。切替手順と確認事項は `docs/void-migration-plan.md` を参照。
+D1/R2 のリソース ID とスキーマは `apps/web/void.config.ts`、`apps/web/drizzle/migrations` に保持する。認証用 migration は `apps/web/src/db/migrations` で管理し、既存テーブル用の旧 migration は自動適用しない。Void への移行の経緯は `docs/void-migration-plan.md` と `worklog.md` に残している。
+
+## 記事の管理
+
+記事は2通りで書ける。
+
+- `content/blog/<slug>.md` に置いて main へマージすると、GitHub Actions が本番へ同期する。書式と注意点は [content/README.md](content/README.md) を参照
+- `/admin/blog` の Web エディタで作成・編集する
+
+本文は R2、記事情報と閲覧数は D1 に保存する。運用スクリプトは [scripts/README.md](scripts/README.md) を参照。
 
 ## 管理者ログイン
 
-[Void 標準認証](https://void.cloud/guide/auth)で、サーバー側の `ADMIN_GITHUB_ID` に設定した GitHub アカウントだけログインできる。`/admin/login` からログインし、管理画面からログアウトする。許可する ID は公開ソースへ記録せず、本番では Worker の Secret として管理する。メール・パスワード登録、旧 IP・Cookie によるログインは受け付けない。
+[Void 標準認証](https://void.cloud/guide/auth)で、サーバー側の `ADMIN_GITHUB_ID` に設定した GitHub アカウントだけログインできる。`/admin/login` からログインし、管理画面からログアウトする。メール・パスワード登録、IP・Cookie によるログインは受け付けない。`vp dev` ではローカルの D1/R2 しか触らないため、認証を省いて管理画面を開ける。
 
-GitHub OAuth App を作成し、callback URL を `https://burio16.com/api/auth/callback/github` に設定する。ローカル開発用は別の OAuth App を用意し、`http://localhost:3001/api/auth/callback/github` を設定する。`ADMIN_GITHUB_ID`、`AUTH_GITHUB_CLIENT_ID`、`AUTH_GITHUB_CLIENT_SECRET` はローカルでは `apps/web/.env`、本番では Worker の Secret に設定する。既存の配信手順で本番を更新する前に、セッション署名用の `BETTER_AUTH_SECRET` も32文字以上のランダム値で設定する。秘密値をリポジトリへ保存しない。
+本番用の GitHub OAuth App の callback URL は `https://burio16.com/api/auth/callback/github`。Worker の Secret に次を設定する。秘密値と許可する ID はリポジトリへ保存しない。
 
-本番の認証テーブルは、`apps/web` で `./node_modules/.bin/void db migrate --remote` を実行してから配信する。対象は新しい認証用 migration だけで、既存の記事・作者テーブルは変更しない。
+- `ADMIN_GITHUB_ID`: ログインを許可する GitHub アカウントの数値 ID
+- `AUTH_GITHUB_CLIENT_ID`、`AUTH_GITHUB_CLIENT_SECRET`: OAuth App の値
+- `BETTER_AUTH_SECRET`: セッション署名用。32文字以上のランダム値
+- `BLOG_SYNC_TOKEN`: `content/blog` の同期用。GitHub Actions の Secret にも同じ値を設定する
+
+認証用 migration を本番へ適用するときは、`apps/web` で `./node_modules/.bin/void db migrate --remote` を実行してから配信する。既存の記事・作者テーブルは変更しない。
 
 ## ローカルの初期化
 
-Node.js 24.21 以降と Bun 1.3.14 を使用する。`vp install` 後、上記の GitHub OAuth 設定を `apps/web/.env` に用意する。開発サーバーのセッション署名用 Secret は Void が補う。初回の空のローカル DB は、現在のブログスキーマから初期化する。以下はローカル D1/R2 だけを操作する。
+Node.js 24.21 以降と Bun 1.3.14 を使用する。`vp install` 後、初回の空のローカル DB を現在のブログスキーマから初期化する。以下はローカル D1/R2 だけを操作する。
 
 ```sh
 vp run build
@@ -59,4 +73,6 @@ cd apps/web
 vp run dev
 ```
 
-本番切替には、既存 Worker・D1・R2 を操作できる Cloudflare 認証と、両ドメインの接続確認が必要。実施状況は [worklog.md](worklog.md) に記録する。
+## リリース
+
+作業ブランチは staging へマージする。staging が更新されると GitHub Actions が staging → main の PR を作り、main へのマージで Cloudflare Workers Builds が Worker `burio-com` を本番へ配信する。
