@@ -28,6 +28,7 @@ published: false
 - ビルド時に、ルート・prerender・静的ファイル・ランタイム・キャッシュのルールを、型付きでバージョンのある形で渡してくれる
 - `next.config` の `adapterPath` で指定し、`modifyConfig` や `onBuildComplete` などのフックで受け取る
 - 出典: https://nextjs.org/blog/next-16-2 、https://nextjs.org/blog/nextjs-across-platforms 、https://nextjs.org/docs/app/api-reference/adapters
+- 読む: Adapter API のサブページ(Creating an Adapter、API Reference、Use Cases、Implementing PPR in an Adapter)、https://nextjs.org/docs/app/api-reference/config/next-config-js/adapterPath
 - 要確認: 2025-03 に RFC、2025-10 の Next.js 16 で alpha という流れは Netlify と OpenNext の記事から(https://opennext.js.org/news/2026-03-25-3-years-of-opennext)。Next.js 側で裏を取る
 
 ## どこに介入するか
@@ -55,6 +56,7 @@ Workers で配る
 - OpenNext は Adapter API を一緒に作った側。16.2 で stable になり「出力を逆算しなくてよくなった」として、AWS・Cloudflare・Netlify 向けに Adapter API に乗った新しいアダプターを作っている(`opennextjs/adapters-api`)
 - 今の Cloudflare のドキュメントでは、既存アプリを保守するためのもので、新しく作るなら vinext を勧めている(2026-10-12 更新)
 - 出典: https://opennext.js.org/ 、https://opennext.js.org/news/2026-03-25-3-years-of-opennext 、https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/ 、https://blog.cloudflare.com/vinext/
+- 読む: https://opennext.js.org/cloudflare/howtos/dev-deploy (dev の仕組み)、https://opennext.js.org/cloudflare/known-issues
 - 要確認: Adapter API 版がいつ `@opennextjs/cloudflare` に入るか
 
 ### Upwind: ビルドの中
@@ -67,6 +69,7 @@ Workers で配る
 - デプロイ先は、自分の Cloudflare アカウント、Node.js、バンドルの仕様を実装したホスト。Arkor Hosting はそのひとつ(アルファ版)
 - `upwind dev` は、自分の `next dev` の前に薄い層を置くだけ
 - 出典: https://github.com/arkorlab/upwind 、https://www.stayingupwind.com/docs/concepts/how-it-works 、https://www.arkor.dev/ja/about
+- 読む: https://github.com/arkorlab/upwind/blob/main/packages/adapter/README.md の「What the adapter reads」「Capabilities declared to Next.js」「What the adapter reaches into」「Not supported」(Adapter API で足りずにパッチを当てている範囲)、https://github.com/arkorlab/upwind/blob/main/packages/adapter/src/patches/index.ts
 
 ### Vinext: フレームワークごと置き換える
 
@@ -81,6 +84,7 @@ Workers で配る
   - リポジトリが `vp check`・`vp test`・`vp run` を使っている(18・19日目)
   - Vite の ecosystem-ci に `vinext.ts` がある
 - 出典: https://blog.cloudflare.com/vinext/ 、https://blog.cloudflare.com/vinext-nextjs-on-vite/ 、https://github.com/cloudflare/vinext
+- 読む: https://github.com/cloudflare/vinext/blob/main/docs/reference/differences.mdx (Next.js との違い)、https://github.com/cloudflare/vinext/blob/main/docs/getting-started/migrating-from-opennext.mdx 、https://github.com/cloudflare/vinext/tree/main/docs/deploying 、https://github.com/cloudflare/vinext/blob/main/docs/caching.mdx
 - 要確認: コントリビューターに VoidZero の人がいるか(断定しない)
 
 ## できることの違い
