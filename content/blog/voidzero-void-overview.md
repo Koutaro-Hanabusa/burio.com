@@ -48,10 +48,10 @@ Platform を立てるには、Cloudflare の Workers for Platforms が必要で�
 
 ```ts
 // routes/api/hello.ts
-import { defineHandler } from 'void';
+import { defineHandler } from "void";
 
 export const GET = defineHandler((c) => {
-  return { message: 'Hello!', timestamp: Date.now() };
+  return { message: "Hello!", timestamp: Date.now() };
 });
 ```
 
@@ -79,7 +79,7 @@ pages モードには React・Vue・Svelte・Solid のアダプターがあり�
 ルーティングと描画はフレームワークに任せて、Void の DB やストレージ、デプロイ部分だけを活用します([Meta-Frameworks](https://void.cloud/integrations/frameworks/overview))。
 対応しているのは TanStack Start・React Router v7・SvelteKit・Nuxt・Analog・Astro(v7 以上)です。
 対応表には載っていませんが、Vinext についての記述もあり、[Deploy with Void](https://blog.cloudflare.com/deploy-with-void/) でも組み合わせられるフレームワークの1つに挙がっているので、対応しているはずです。
-ただし、[Cloudflare](https://void.cloud/integrations/cloudflare) のページでは「The vinext adapters are experimental.」とされています。
+ただし、Void のドキュメントの [Cloudflare](https://void.cloud/integrations/cloudflare) のページでは「The vinext adapters are experimental.」とされています。
 
 ### 静的サイト
 
@@ -116,12 +116,12 @@ env から拾う名前も、`DB`・`KV`・`STORAGE`・`AI`・`SANDBOX` と `QUEU
 そこで `void.config.ts` で次のように指定しています。
 
 ```ts
+// void.config.ts(抜粋)
 inference: {
   appType: "void",
   bindings: { db: "DB", storage: "R2_BUCKET" },
 },
 ```
-
 
 ## まとめ
 
