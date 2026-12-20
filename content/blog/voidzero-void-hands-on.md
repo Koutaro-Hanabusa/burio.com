@@ -91,6 +91,7 @@ apps/                          # Void(Worker: burio-com)
 
 ざっくり言うと、`routes/` がバックエンド、`pages/` がフロントエンドです。`pages/` の中でも、`.server.ts` で終わるファイルはサーバーで動きます。移行前に serverFn で書いていたところは、ここに置き換わりました。
 `features/` は、ドメインごとに `web/` と `server/` に分けています。`web/` には画面から使う部品や hooks を、`server/` には `routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどを置いています。
+この分け方は、Oxlint の `no-restricted-imports` で守っています。`pages/` の `.tsx` や `features/*/web/` から `server/` を import したり、`routes/` や `features/*/server/` から `web/` を import したりするとエラーになります(型の import だけは通します)。
 
 何を何に置き換えたかは、次のとおりです。
 
@@ -120,14 +121,16 @@ Void には Markdown をページにする `@void/md` もありますが、こ�
 
 ## あとから来た `void/image`
 
-- 移したとき(1.1.11)の Void には、OG 画像を作る機能がなかった。OG 画像は `@cf-wasm/og` のまま `apps/web` に持ってきた
-- 1.13.0(2026-12-03)で `void/image` が入った。1.12.2 にはない
-- 2026-12-06 に、OG 画像を `void/image` の `OgImageResponse` で作るようにした(#269、このとき 1.13.1 に上げた)
-- 変わったこと
-  - Satori(自前でレイアウトを計算する)から、実際のブラウザで描く形になった。本番は Cloudflare の Browser Run
-  - フォントを取ってくる・背景画像を base64 にする・手でエスケープする、がいらなくなった
-  - テンプレートは `void/html` の `html` タグで書く。埋め込んだ値は自動でエスケープされる
-- OG 画像の話は中野.dev #1 のスライドにまとめたので、詳しくはそちらへ: [オレオレサイトOG画像冒険記](https://slide.burio16.com/void-og-image/)
+移したとき(1.1.11)の Void には、OG 画像を作る機能がありませんでした。そのため OG 画像は、`@cf-wasm/og` を使ったまま、1つにまとめたアプリに持ってきました。
+
+その後、1.13.0(2026-12-03)で `void/image` が入りました。2026-12-06 に 1.13.1 に上げて、OG 画像を `void/image` の `OgImageResponse` で作るようにしました。
+
+いちばん変わったのは描き方です。`@cf-wasm/og` が使っている Satori は自前でレイアウトを計算しますが、`void/image` は実際のブラウザで描きます。本番では Cloudflare の Browser Run が使われます。
+フォントを取ってくる、背景画像を base64 にする、手でエスケープする、といった処理もいらなくなりました。テンプレートは `void/html` の `html` タグで書き、埋め込んだ値は自動でエスケープされます。
+
+OG 画像の話は中野.dev #1 のスライドにまとめたので、詳しくはそちらを見てください。
+
+[オレオレサイトOG画像冒険記](https://slide.burio16.com/void-og-image/)
 
 ## よかったところ・気になったところ
 
@@ -135,5 +138,4 @@ Void には Markdown をページにする `@void/md` もありますが、こ�
 
 ## まとめ
 
-- 要確認: 認証の許可 ID や Secret の名前をどこまで出すか(値は出さない)
 - 24日目は、移行で使った `defineHandler` を Hono 5 のものと比べる
