@@ -4,13 +4,13 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
 	resolve: {
 		alias: {
-			"@": path.resolve(import.meta.dirname, "apps/web/src"),
+			"@": path.resolve(import.meta.dirname, "apps/src"),
 		},
 	},
 	test: {
-		include: ["apps/web/src/**/*.test.{ts,tsx}", "scripts/**/*.test.js"],
+		include: ["apps/src/**/*.test.{ts,tsx}", "scripts/**/*.test.js"],
 		environment: "jsdom",
-		setupFiles: ["./apps/web/src/test/setup.ts"],
+		setupFiles: ["./apps/src/test/setup.ts"],
 	},
 	fmt: {
 		useTabs: true,
