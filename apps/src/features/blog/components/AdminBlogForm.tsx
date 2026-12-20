@@ -19,7 +19,7 @@ import {
 import { VoidActionError } from "void/pages-client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useImageUpload } from "@/hooks/use-image-upload";
+import { useImageUpload } from "../hooks/use-image-upload";
 import { cn } from "@/lib/utils";
 import { useRenderedMarkdown } from "../hooks/use-rendered-markdown";
 import { newPostMarkdown, parsePostMarkdown } from "../utils/frontmatter";
