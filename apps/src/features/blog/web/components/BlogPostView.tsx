@@ -11,9 +11,9 @@ import {
 	RiShareLine,
 } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
-import { useRenderedMarkdown } from "@/features/blog/hooks/use-rendered-markdown";
-import { useSharePost } from "@/features/blog/hooks/use-share-post";
-import type { BlogPost } from "@/features/blog/types";
+import { useRenderedMarkdown } from "@/features/blog/web/hooks/use-rendered-markdown";
+import { useSharePost } from "@/features/blog/web/hooks/use-share-post";
+import type { BlogPost } from "@/features/blog/web/types";
 import { parseTagsFromJson } from "@/utils/parse-tags";
 import { formatDate } from "@/utils/date";
 
