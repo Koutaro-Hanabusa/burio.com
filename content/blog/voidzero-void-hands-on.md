@@ -52,42 +52,43 @@ apps/
 
 ## 移行後
 
-移行後は、画面・API・管理者の認証・画像のアップロードを、1つの Worker(`burio-com`)にまとめました。`apps/server` はなくなり、`apps/web` だけになっています。
+移行後は、画面・API・管理者の認証・画像のアップロードを、1つの Worker(`burio-com`)にまとめました。`apps/server` はなくなり、今は `apps/` の下にアプリが1つあるだけです。
 
 ```
-apps/
-└── web/                       # Void(Worker: burio-com)
-    ├── void.config.ts
-    └── src/
-        ├── pages/             #フロントエンド側
-        │   ├── layout.tsx
-        │   ├── index.tsx
-        │   ├── index.server.ts
-        │   ├── blog/
-        │   │   ├── index.tsx
-        │   │   ├── index.server.ts
-        │   │   ├── [id].tsx
-        │   │   └── [id].server.ts
-        │   └── admin/
-        ├── routes/            # バックエンド側 API(defineHandler)
-        │   ├── api/
-        │   ├── og/blog/[id].ts
-        │   ├── r2/images/[filename].ts
-        │   └── upload/image.ts
-        ├── features/
-        │   ├── blog/
-        │   │   ├── components/
-        │   │   ├── hooks/
-        │   │   └── utils/
-        │   ├── admin/
-        │   └── home/
-        ├── server/            # D1・R2 の読み書き、OG 画像
-        ├── auth.ts            # GitHub ログイン(defineAuth)
-        └── db/migrations/     # 認証のテーブル
+apps/                          # Void(Worker: burio-com)
+├── void.config.ts
+└── src/
+    ├── pages/                 #フロントエンド側
+    │   ├── layout.tsx
+    │   ├── index.tsx
+    │   ├── index.server.ts
+    │   ├── blog/
+    │   │   ├── index.tsx
+    │   │   ├── index.server.ts
+    │   │   ├── [id].tsx
+    │   │   └── [id].server.ts
+    │   └── admin/
+    ├── routes/                # バックエンド側 API(defineHandler)
+    │   ├── api/
+    │   ├── og/blog/[id].ts
+    │   ├── r2/images/[filename].ts
+    │   └── upload/image.ts
+    ├── features/
+    │   ├── blog/
+    │   │   ├── components/
+    │   │   ├── hooks/
+    │   │   ├── utils/
+    │   │   └── server/        # D1・R2 の読み書き、OG 画像
+    │   ├── admin/
+    │   │   ├── components/
+    │   │   └── server/        # 管理者かどうかの確認
+    │   └── home/
+    ├── auth.ts                # GitHub ログイン(defineAuth)
+    └── db/migrations/         # 認証のテーブル
 ```
 
 ざっくり言うと、`routes/` がバックエンド、`pages/` がフロントエンドです。`pages/` の中でも、`.server.ts` で終わるファイルはサーバーで動きます。移行前に serverFn で書いていたところは、ここに置き換わりました。
-`server/` には、`routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどを置いています。
+`features/` の中の `server/` には、`routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどをドメインごとに置いています。
 
 何を何に置き換えたかは、次のとおりです。
 
