@@ -1,5 +1,5 @@
 import { ContentLayout } from "@/components/layouts/ContentLayout";
-import { AdminBlogForm } from "@/features/blog/components/AdminBlogForm";
+import { AdminBlogForm } from "@/features/blog/web/components/AdminBlogForm";
 
 export default function NewBlogPage() {
 	return (

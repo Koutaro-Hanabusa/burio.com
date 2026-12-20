@@ -1,4 +1,4 @@
-import { AdminDashboard } from "@/features/admin/components/AdminDashboard";
+import { AdminDashboard } from "@/features/admin/web/components/AdminDashboard";
 
 export default function AdminPage() {
 	return <AdminDashboard />;
