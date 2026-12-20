@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { RouterContext } from "@void/react";
+import { VoidActionError } from "void/pages-client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AdminBlogForm } from "./AdminBlogForm";
 
@@ -83,5 +85,36 @@ describe("AdminBlogForm preview", () => {
 		expect(screen.queryByRole("region", { name: "プレビュー" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "プレビューを表示" }));
 		expect(screen.getByRole("heading", { name: "横並び" })).toBeInTheDocument();
+	});
+});
+
+describe("AdminBlogForm save failure", () => {
+	it("500 で保存に失敗しても、フォームを作り直さずに入力を残す", async () => {
+		const visit = vi.fn(() =>
+			Promise.reject(
+				new VoidActionError({
+					body: null,
+					status: 500,
+					statusText: "Internal Server Error",
+					url: "/admin/blog/new",
+				}),
+			),
+		);
+		render(
+			<RouterContext.Provider value={{ visit } as never}>
+				<AdminBlogForm mode="new" headingText="新しい記事" />
+			</RouterContext.Provider>,
+		);
+		const textarea = screen.getByRole<HTMLTextAreaElement>("textbox", {
+			name: /本文/,
+		});
+		fireEvent.change(textarea, { target: { value: "書きかけの本文" } });
+		fireEvent.click(screen.getByRole("button", { name: "記事を作成" }));
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"記事の保存に失敗しました (500)。入力内容は保持しています。",
+		);
+		expect(visit).toHaveBeenCalledOnce();
+		expect(screen.getByRole("textbox", { name: /本文/ })).toBe(textarea);
+		expect(textarea.value).toBe("書きかけの本文");
 	});
 });
