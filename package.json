@@ -2,7 +2,7 @@
 	"name": "burio.com",
 	"private": true,
 	"workspaces": [
-		"apps/*",
+		"apps",
 		"packages/*"
 	],
 	"type": "module",

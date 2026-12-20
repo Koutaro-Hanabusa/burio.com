@@ -6,5 +6,3 @@ node_modules
 apps/server/
 temp/
 .playwright-mcp/
-# Auto-generated files
-apps/web/src/routeTree.gen.ts

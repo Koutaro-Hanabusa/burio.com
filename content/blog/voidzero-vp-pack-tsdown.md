@@ -1,7 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 20日目]vp pack の中身、tsdown ってなんだ？"
 tags: ["voidzero", "viteplus", "tsdown"]
-published: false
+published: true
 ---
 
 ## はじめに
