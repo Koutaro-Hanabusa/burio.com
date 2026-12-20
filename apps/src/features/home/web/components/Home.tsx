@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BlogSection } from "@/features/home/components/BlogSection";
-import { Favorites } from "@/features/home/components/Favorites";
-import { Hero } from "@/features/home/components/Hero";
-import { Lt } from "@/features/home/components/Lt";
-import type { BlogPostListItem } from "@/features/blog/types";
+import { BlogSection } from "@/features/home/web/components/BlogSection";
+import { Favorites } from "@/features/home/web/components/Favorites";
+import { Hero } from "@/features/home/web/components/Hero";
+import { Lt } from "@/features/home/web/components/Lt";
+import type { BlogPostListItem } from "@/features/blog/web/types";
 
 const ThreeBackground = lazy(() =>
 	import("@/components/backgrounds/ThreeBackground").then((module) => ({

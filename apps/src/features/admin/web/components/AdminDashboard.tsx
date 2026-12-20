@@ -2,8 +2,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { auth } from "void/client";
 import { Button } from "@/components/ui/button";
-import { AdminNavCards } from "@/features/admin/components/AdminNavCards";
-import { AdminQuickActions } from "@/features/admin/components/AdminQuickActions";
+import { AdminNavCards } from "@/features/admin/web/components/AdminNavCards";
+import { AdminQuickActions } from "@/features/admin/web/components/AdminQuickActions";
 
 export const AdminDashboard = () => {
 	const [signOutError, setSignOutError] = useState(false);

@@ -115,15 +115,12 @@ export default defineConfig({
 			"**/drizzle",
 			"**/migrations",
 		],
-		// Void は pages の .server.ts 以外を自動でサーバー専用にしないため、server とそれ以外の境界を lint で守る。型だけの import は bundle に残らないので許可する
+		// Void は pages の .server.ts 以外を自動でサーバー専用にしないため、web と server の境界を lint で守る。型だけの import は bundle に残らないので許可する
 		overrides: [
 			{
 				files: [
 					"apps/src/pages/**/*.tsx",
-					"apps/src/features/*/*.{ts,tsx}",
-					"apps/src/features/*/components/**",
-					"apps/src/features/*/hooks/**",
-					"apps/src/features/*/utils/**",
+					"apps/src/features/*/web/**",
 					"apps/src/components/**",
 					"apps/src/hooks/**",
 					"apps/src/utils/**",
@@ -153,16 +150,10 @@ export default defineConfig({
 						{
 							patterns: [
 								{
-									group: ["@/features/**", "!@/features/*/server/**"],
+									regex: "^(@/features/[^/]+/|(\\.\\./)+)web(/|$)",
 									allowTypeImports: true,
 									message:
-										"features/*/server から server 以外の features は読めません。両側で使うものは utils に置いてください",
-								},
-								{
-									regex: "^(\\.\\./)+(components|hooks|utils|types)(/|$)",
-									allowTypeImports: true,
-									message:
-										"features/*/server から server 以外の features は読めません。両側で使うものは utils に置いてください",
+										"features/*/server から web は読めません。両側で使うものは utils に置いてください",
 								},
 							],
 						},
@@ -177,7 +168,7 @@ export default defineConfig({
 						{
 							patterns: [
 								{
-									group: ["@/features/**", "!@/features/*/server/**"],
+									regex: "^@/features/[^/]+/web(/|$)",
 									allowTypeImports: true,
 									message:
 										"routes から読める features は features/*/server だけです",

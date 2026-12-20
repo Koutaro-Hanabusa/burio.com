@@ -7,7 +7,7 @@ import {
 	getStaggerDelay,
 	smoothTransition,
 } from "@/constants/animations";
-import type { BlogPostListItem } from "@/features/blog/types";
+import type { BlogPostListItem } from "@/features/blog/web/types";
 import { formatDate } from "@/utils/date";
 
 interface BlogPostProps {
