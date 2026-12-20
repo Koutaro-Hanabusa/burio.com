@@ -93,7 +93,7 @@ apps/                          # Void(Worker: burio-com)
 `features/` は、ドメインごとに `web/` と `server/` に分けています。`web/` には画面から使う部品や hooks を、`server/` には `routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどを置いています。
 この分け方は、Oxlint の `no-restricted-imports` で守っています。`pages/` の `.tsx` や `features/*/web/` から `server/` を import したり、`routes/` や `features/*/server/` から `web/` を import したりするとエラーになります(型の import だけは通します)。
 
-何を何に置き換えたかは、次のとおりです。
+比較表みたいな感じにしておくとこうです。
 
 | 移行前                                       | Void                                |
 | -------------------------------------------- | ----------------------------------- |
@@ -101,7 +101,7 @@ apps/                          # Void(Worker: burio-com)
 | データ取得(serverFn、tRPC と TanStack Query) | loader(`*.server.ts`)               |
 | 更新とフォーム(tRPC と TanStack Form)        | Actions と `Form`・`useForm`        |
 | API(Hono)                                    | `routes/` と `defineHandler`        |
-| 管理者の認証(IP 制限と署名付き Cookie)       | GitHub ログイン                     |
+| 管理者の認証       | Better authのGitHub ログイン                     |
 | OG 画像(`@cf-wasm/og`)                       | `@cf-wasm/og` のまま(あとで変えた) |
 
 Pages・loader・Actions のしくみは22日目に書いたので、ここではこのサイトで何をどこに置いたかを書きます。
@@ -119,23 +119,27 @@ serverFn との違いは、`.server.ts` がそのページ専用なところで�
 記事の保存先は、D1 と R2 のまま変えていません。ブラウザで書いて、画像を貼って、保存したらすぐ出る、という今の書き方を残したかったからです。
 Void には Markdown をページにする `@void/md` もありますが、これはソースに置いた Markdown ファイルをページにする機能です。ブラウザで編集する使い方とは違うので、使っていません。
 
-## あとから来た `void/image`
+## `void/image`
 
-移したとき(1.1.11)の Void には、OG 画像を作る機能がありませんでした。そのため OG 画像は、`@cf-wasm/og` を使ったまま、1つにまとめたアプリに持ってきました。
+移したとき(1.1.11)の Void には、OG 画像を作る機能がなかったので、`@cf-wasm/og` を使ったままでした。
 
-その後、1.13.0(2026-12-03)で `void/image` が入りました。2026-12-06 に 1.13.1 に上げて、OG 画像を `void/image` の `OgImageResponse` で作るようにしました。
+その後、1.13.0(2026-12-03)で `void/image` が入りましったので、2026-12-06 に 1.13.1 に上げて、OG 画像を `void/image` の `OgImageResponse` で作るようにしました。
 
-いちばん変わったのは描き方です。`@cf-wasm/og` が使っている Satori は自前でレイアウトを計算しますが、`void/image` は実際のブラウザで描きます。本番では Cloudflare の Browser Run が使われます。
-フォントを取ってくる、背景画像を base64 にする、手でエスケープする、といった処理もいらなくなりました。テンプレートは `void/html` の `html` タグで書き、埋め込んだ値は自動でエスケープされます。
+`@cf-wasm/og` ではSatori が自前でレイアウトを計算しますが、`void/image` はCloudflare の Browser Run が使われます。
+フォントを取ってくる、背景画像を base64 にする、手でエスケープする、といった処理もいらなくなったのも楽です。
+テンプレートは `void/html` の `html` タグで書き、埋め込んだ値は自動でエスケープされます。(Hono JSXでの記述も可能ですが、@cf-wasm/ogの時点でhtmlになっていたので採用せず)
 
 OG 画像の話は中野.dev #1 のスライドにまとめたので、詳しくはそちらを見てください。
 
 [オレオレサイトOG画像冒険記](https://slide.burio16.com/void-og-image/)
 
-## よかったところ・気になったところ
-
-- ここは本人が書く
-
 ## まとめ
 
-- 24日目は、移行で使った `defineHandler` を Hono 5 のものと比べる
+VoidZero側がフレームワークを用意してくれるのは本当にでかいなと思いました。
+ルーティングの部分だけでなく、データ取得や、フォーム制御周りの機能まで提供しているため、TanStack QueryやFormまで剥がすことができました。
+もちろんTanStack系の方が書きやすい場面はあったりしますが、そこはニーズによって判断するでいいくらいの温度感かなと。
+OG画像の機能が追加されたのもとても助かっています。
+
+前の記事でも書きましたが、本当にこれでいい感はあります。もちろんプロダクションレベルになると課題は見つかってくるのかもしれませんが、個人の範疇であればVoidをフレームワークとして使うか、またはプラグインとしてTanStackと合体させるのを選ぶと思いました。
+
+24日目は、移行で使った `defineHandler` を Hono 5 のものと比べてみます。
