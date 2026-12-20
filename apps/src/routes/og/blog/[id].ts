@@ -1,5 +1,5 @@
 import { defineHandler } from "void";
-import { buildOgResponse } from "@/server/og/build-og-response";
+import { buildOgResponse } from "@/features/blog/server/og/build-og-response";
 
 export const GET = defineHandler(async (c) => {
 	const id = Number(c.req.param("id"));

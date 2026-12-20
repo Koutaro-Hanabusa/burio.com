@@ -1,8 +1,8 @@
 import { defineHandler } from "void";
 import { z } from "zod";
 import { parsePostMarkdown } from "@/features/blog/utils/frontmatter";
-import { requireAdminOrSyncToken } from "@/server/auth/guard";
-import { syncPost } from "@/server/posts";
+import { requireAdminOrSyncToken } from "@/features/admin/server/guard";
+import { syncPost } from "@/features/blog/server/posts";
 
 export const PUT = defineHandler.withValidator({
 	body: z.object({

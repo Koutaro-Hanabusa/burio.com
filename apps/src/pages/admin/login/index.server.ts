@@ -1,6 +1,6 @@
 import { defineHandler, defineHead, type InferProps } from "void";
 import { getSession } from "void/auth";
-import { sitePageHead } from "@/server/site-head";
+import { sitePageHead } from "@/utils/site-head";
 
 export const head = defineHead(() =>
 	sitePageHead({

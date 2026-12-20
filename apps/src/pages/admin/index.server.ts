@@ -1,6 +1,6 @@
 import { defineHandler, defineHead } from "void";
-import { requireAdmin } from "@/server/auth/guard";
-import { sitePageHead } from "@/server/site-head";
+import { requireAdmin } from "@/features/admin/server/guard";
+import { sitePageHead } from "@/utils/site-head";
 
 export const head = defineHead(() =>
 	sitePageHead({

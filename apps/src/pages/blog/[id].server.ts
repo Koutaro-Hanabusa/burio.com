@@ -1,5 +1,5 @@
 import { defineHandler, defineHead, type InferProps } from "void";
-import { getPost } from "@/server/posts";
+import { getPost } from "@/features/blog/server/posts";
 
 export const loader = defineHandler(async (c) => {
 	const id = Number(c.req.param("id"));

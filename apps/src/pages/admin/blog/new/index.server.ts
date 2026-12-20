@@ -1,9 +1,9 @@
 import { defineHandler, defineHead } from "void";
 import { z } from "zod";
-import { requireAdmin } from "@/server/auth/guard";
-import { createPost } from "@/server/posts";
+import { requireAdmin } from "@/features/admin/server/guard";
+import { createPost } from "@/features/blog/server/posts";
 import { parsePostMarkdown } from "@/features/blog/utils/frontmatter";
-import { sitePageHead } from "@/server/site-head";
+import { sitePageHead } from "@/utils/site-head";
 
 export const head = defineHead(() =>
 	sitePageHead({

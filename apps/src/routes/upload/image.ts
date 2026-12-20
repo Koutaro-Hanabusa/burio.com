@@ -1,6 +1,6 @@
 import { defineHandler } from "void";
-import { requireAdminOrSyncToken } from "@/server/auth/guard";
-import { imageExtensions, putImage } from "@/server/images";
+import { requireAdminOrSyncToken } from "@/features/admin/server/guard";
+import { imageExtensions, putImage } from "@/features/blog/server/images";
 
 export const POST = defineHandler(async (c) => {
 	const denied = requireAdminOrSyncToken(c);

@@ -1,4 +1,4 @@
-import type { Post, PostInput } from "@/server/posts";
+import type { Post, PostInput } from "@/features/blog/server/posts";
 import { parseTagsFromJson } from "./parse-tags";
 
 export type ParsedPostMarkdown =

@@ -1,8 +1,8 @@
 import { defineHandler, defineHead, type InferProps } from "void";
-import { requireAdmin } from "@/server/auth/guard";
-import { getPost, updatePost } from "@/server/posts";
+import { requireAdmin } from "@/features/admin/server/guard";
+import { getPost, updatePost } from "@/features/blog/server/posts";
 import { editorSchema } from "../new/index.server";
-import { sitePageHead } from "@/server/site-head";
+import { sitePageHead } from "@/utils/site-head";
 
 export const loader = defineHandler(async (c) => {
 	const denied = requireAdmin(c, true);

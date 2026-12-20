@@ -1,5 +1,5 @@
 import { defineHandler } from "void";
-import { trackPostView } from "@/server/posts";
+import { trackPostView } from "@/features/blog/server/posts";
 
 export const POST = defineHandler(async (c) => {
 	const id = Number(c.req.param("id"));

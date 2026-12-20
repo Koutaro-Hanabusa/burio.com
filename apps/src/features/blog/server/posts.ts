@@ -2,8 +2,8 @@ import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { getSession } from "void/auth";
 import { posts, viewLogs } from "./schema";
-import { countContentChars } from "./auth/count-content-chars";
-import { getClientIP } from "./auth/client-ip";
+import { countContentChars } from "./count-content-chars";
+import { getClientIP } from "./client-ip";
 import {
 	postToInput,
 	stringifyPostMarkdown,

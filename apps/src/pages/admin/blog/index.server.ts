@@ -1,8 +1,12 @@
 import { defineHandler, defineHead, type InferProps } from "void";
 import { z } from "zod";
-import { requireAdmin } from "@/server/auth/guard";
-import { deletePost, listPosts, setPostPublished } from "@/server/posts";
-import { sitePageHead } from "@/server/site-head";
+import { requireAdmin } from "@/features/admin/server/guard";
+import {
+	deletePost,
+	listPosts,
+	setPostPublished,
+} from "@/features/blog/server/posts";
+import { sitePageHead } from "@/utils/site-head";
 
 export const head = defineHead(() =>
 	sitePageHead({
