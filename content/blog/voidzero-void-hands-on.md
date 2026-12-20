@@ -7,62 +7,124 @@ published: false
 ## はじめに
 
 こちらは「[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー](https://adventar.org/calendars/12738)」23日目の記事です。
+先日の記事でも書いたように、このサイトはVoidで開発されています。
+Tanstack Router→Tanstack start→Voidと移行してきた所感などをはなせればと思います。
 
 ![プロダクトマップ上の Void の位置](./images/voidzero-void-hands-on-map.png)
 
-- このサイトは Void で動いている(5日目で少し触れた)
-- 今日は、2026-10-25 にこのサイトを Void に移した話
-- 23日目と24日目は、このサイトで動いている 1.13.1 で書く
 
-## 移行前の構成
+## 移行前
 
-- `apps/web`: TanStack Router・Query・Form、tRPC のクライアント、`@cloudflare/vite-plugin`
-- `apps/server`: Hono と tRPC。別の Worker(`burio-com-server`)
-- 記事の情報は D1、本文は R2 の Markdown
-- 要確認: 計画(`docs/void-migration-plan.md`)には TanStack Start と書いたが、移行前の `apps/web/package.json` に `@tanstack/react-start` はない
+フロントエンドは、TanStack Start(`@tanstack/react-start` 1.154.14。Router・Query・Form)を使用していて、ブログ画面などでserverfnを使用していました。
+バックエンドはHonoで書かれていました。それぞれ別の Workerにデプロイしていました
+記事の情報は D1、本文は R2 の Markdown,OG 画像はバックエンドで `@cf-wasm/og` の `ImageResponse` を使って作っていた構成です。
 
-## 移行後の構成
+```
+apps/
+├── web/                       # TanStack Start
+│   └── src/
+│       ├── routes/            # 画面
+│       │   ├── __root.tsx
+│       │   ├── index.tsx
+│       │   ├── blog/
+│       │   │   ├── index.tsx
+│       │   │   └── $id/index.tsx
+│       │   ├── admin/
+│       │   └── api/og/blog/$id.ts   # OG 画像を server へ中継
+│       ├── features/
+│       │   ├── blog/
+│       │   │   ├── api/       # serverFn(getBlogPosts・getBlogPost)
+│       │   │   ├── components/
+│       │   │   ├── hooks/
+│       │   │   └── utils/
+│       │   ├── admin/
+│       │   └── home/
+│       ├── utils/             # tRPC のクライアント
+│       └── router.tsx
+└── server/                    # Hono
+    └── src/
+        ├── index.ts
+        ├── routers/           # tRPC(blog・admin)
+        ├── middleware/        # 管理者の認証・IP
+        ├── features/og/       # OG 画像(@cf-wasm/og)
+        └── db/                # D1 のスキーマ・マイグレーション
+```
 
-- Worker 1つ(`burio-com`)が、画面・API・管理者の認証・画像のアップロードを持つ
-- 何を何に置き換えたか
+## 移行後
 
-| 移行前                         | Void                                    |
-| ------------------------------ | --------------------------------------- |
-| ページ(TanStack Router)        | `pages/`                                |
-| データ取得(tRPC と TanStack Query) | loader(`*.server.ts`)               |
-| 更新とフォーム(tRPC と TanStack Form) | Actions と `Form`・`useForm`     |
-| API(Hono)                      | `routes/` と `defineHandler`            |
-| 管理者の認証(IP 制限)          | GitHub ログイン(#267)                   |
-| OG 画像                        | `void/image` の `OgImageResponse`(#269) |
+移行後は、画面・API・管理者の認証・画像のアップロードを、1つの Worker(`burio-com`)にまとめました。`apps/server` はなくなり、`apps/web` だけになっています。
 
-- Hono は直接使わなくなったが、Void の中で使われている(24日目)
-- 要確認: OG 画像は移行前に何で作っていたか
-- 要確認: loader のファイル名の規則
+```
+apps/
+└── web/                       # Void(Worker: burio-com)
+    ├── void.config.ts
+    └── src/
+        ├── pages/             #フロントエンド側
+        │   ├── layout.tsx
+        │   ├── index.tsx
+        │   ├── index.server.ts
+        │   ├── blog/
+        │   │   ├── index.tsx
+        │   │   ├── index.server.ts
+        │   │   ├── [id].tsx
+        │   │   └── [id].server.ts
+        │   └── admin/
+        ├── routes/            # バックエンド側 API(defineHandler)
+        │   ├── api/
+        │   ├── og/blog/[id].ts
+        │   ├── r2/images/[filename].ts
+        │   └── upload/image.ts
+        ├── features/
+        │   ├── blog/
+        │   │   ├── components/
+        │   │   ├── hooks/
+        │   │   └── utils/
+        │   ├── admin/
+        │   └── home/
+        ├── server/            # D1・R2 の読み書き、OG 画像
+        ├── auth.ts            # GitHub ログイン(defineAuth)
+        └── db/migrations/     # 認証のテーブル
+```
 
-## PR の分け方
+ざっくり言うと、`routes/` がバックエンド、`pages/` がフロントエンドです。`pages/` の中でも、`.server.ts` で終わるファイルはサーバーで動きます。移行前に serverFn で書いていたところは、ここに置き換わりました。
+`server/` には、`routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどを置いています。
 
-| PR         | 日付       | 中身                                                     | 行数                      |
-| ---------- | ---------- | -------------------------------------------------------- | ------------------------- |
-| #258       | 2026-10-25 | 全部入り(分けたので閉じた)                               | +2,215 / −32,440          |
-| #259〜#264 | 2026-10-25 | 画面ごとに6本に分けた移行                                | 合わせて +3,347 / −33,467 |
-| #267       | 2026-10-25 | 管理者の認証を Void の GitHub ログインにした             | +701 / −491               |
-| #269       | 2026-12-06 | OG 画像を `void/image` で作るようにした、1.13.1 に上げた | +736 / −1,088             |
+何を何に置き換えたかは、次のとおりです。
 
-- 1本で作ったあと、画面と、その画面に要る loader・API・テストを1本ずつに分け、同じ日にマージした
-- 要確認: #264 の −32,596 行には、自動生成された型の削除が入っている。コードの量を書くなら分けて数える
+| 移行前                                       | Void                                |
+| -------------------------------------------- | ----------------------------------- |
+| ページ(TanStack Router)                      | `pages/`                            |
+| データ取得(serverFn、tRPC と TanStack Query) | loader(`*.server.ts`)               |
+| 更新とフォーム(tRPC と TanStack Form)        | Actions と `Form`・`useForm`        |
+| API(Hono)                                    | `routes/` と `defineHandler`        |
+| 管理者の認証(IP 制限と署名付き Cookie)       | GitHub ログイン                     |
+| OG 画像(`@cf-wasm/og`)                       | `@cf-wasm/og` のまま(あとで変えた) |
 
-## つまずいたところ
+Pages・loader・Actions のしくみは22日目に書いたので、ここではこのサイトで何をどこに置いたかを書きます。
 
-- minimumReleaseAge(公開から7日はインストールしない設定)で最新の 1.2.1 が入らず、1.1.11 から始めた
-- Void が、古い `.dev.vars`・`.env.production` と Wrangler の設定を受け付けなかった
-- 1.1.11 で、開発サーバーが `app.head is not a function` で落ちた
-- Vite+ の版が混ざって、native binding のエラーになった
-- Workers Builds で、デプロイのコマンドに `--config dist/ssr/wrangler.json` が要った
-- 保存が 500 で失敗すると `Form` が unmount されて、書きかけの原稿が消えた
-- 1.13 で、`custom_domain` のルートから `zone_name` を外す必要があり、Node.js 24.22.3 以上が必要になった
-- 出典: `worklog.md`、コミット `0bf2104`・`2d8f5f2`
-- 要確認: `worklog.md` は作業の記録なので、記事では自分の言葉で書き直す
-- 要確認: `app.head is not a function` が今の版で直っているか
+画面は `pages/` に置き、データの取得は画面の隣の `.server.ts` に書きます。たとえば記事のページは、`pages/blog/[id].tsx` と `pages/blog/[id].server.ts` が組になっていて、`.server.ts` に loader と head を書いています。
+移行前は、ブログの画面は serverFn から tRPC で `apps/server` を呼び、管理画面は tRPC と TanStack Query で同じく `apps/server` を呼んでいました。今は loader から D1 と R2 を直接読むので、間に API を挟まなくなりました。
+serverFn との違いは、`.server.ts` がそのページ専用なところです。serverFn は関数としてどこからでも呼べますが、loader の結果はそのページに props で渡され、action には `Form`・`useForm` から送ります。このサイトでは serverFn をブログのページの loader の中でだけ呼んでいたので、そのまま loader に置き換えられました。
+
+記事の作成・更新・削除は Actions で書き、フォームは TanStack Form から Void の `Form` と `useForm` に替えました。送信先や入力の型は action から決まるので、画面とサーバーで同じ型を別々に書かなくてよくなりました。
+
+画像のアップロードや閲覧数、OG 画像のように、画面ではなく HTTP のレスポンスをそのまま返すものは `routes/` に置き、`defineHandler` で書いています。Hono は直接使わなくなりましたが、`defineHandler` の中では Hono の context を使っています。ここは24日目で詳しく見ます。
+
+管理者の認証は、許可した IP と自前の署名付き Cookie から、Void の GitHub ログインに替えました。`auth.ts` で管理者として許可する GitHub のアカウントを決め、管理画面の loader と action、画像のアップロードでセッションを確かめています。
+
+記事の保存先は、D1 と R2 のまま変えていません。ブラウザで書いて、画像を貼って、保存したらすぐ出る、という今の書き方を残したかったからです。
+Void には Markdown をページにする `@void/md` もありますが、これはソースに置いた Markdown ファイルをページにする機能です。ブラウザで編集する使い方とは違うので、使っていません。
+
+## あとから来た `void/image`
+
+- 移したとき(1.1.11)の Void には、OG 画像を作る機能がなかった。OG 画像は `@cf-wasm/og` のまま `apps/web` に持ってきた
+- 1.13.0(2026-12-03)で `void/image` が入った。1.12.2 にはない
+- 2026-12-06 に、OG 画像を `void/image` の `OgImageResponse` で作るようにした(#269、このとき 1.13.1 に上げた)
+- 変わったこと
+  - Satori(自前でレイアウトを計算する)から、実際のブラウザで描く形になった。本番は Cloudflare の Browser Run
+  - フォントを取ってくる・背景画像を base64 にする・手でエスケープする、がいらなくなった
+  - テンプレートは `void/html` の `html` タグで書く。埋め込んだ値は自動でエスケープされる
+- OG 画像の話は中野.dev #1 のスライドにまとめたので、詳しくはそちらへ: [オレオレサイトOG画像冒険記](https://slide.burio16.com/void-og-image/)
 
 ## よかったところ・気になったところ
 
