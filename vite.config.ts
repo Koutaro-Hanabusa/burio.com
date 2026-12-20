@@ -115,6 +115,79 @@ export default defineConfig({
 			"**/drizzle",
 			"**/migrations",
 		],
+		// Void は pages の .server.ts 以外を自動でサーバー専用にしないため、server とそれ以外の境界を lint で守る。型だけの import は bundle に残らないので許可する
+		overrides: [
+			{
+				files: [
+					"apps/src/pages/**/*.tsx",
+					"apps/src/features/*/*.{ts,tsx}",
+					"apps/src/features/*/components/**",
+					"apps/src/features/*/hooks/**",
+					"apps/src/features/*/utils/**",
+					"apps/src/components/**",
+					"apps/src/hooks/**",
+					"apps/src/utils/**",
+					"apps/src/lib/**",
+				],
+				rules: {
+					"no-restricted-imports": [
+						"error",
+						{
+							patterns: [
+								{
+									regex: "^(@/|\\.\\.?/)(.+/)?server(/|$)",
+									allowTypeImports: true,
+									message:
+										"server はサーバー専用です。pages の .server.ts か routes から呼んでください",
+								},
+							],
+						},
+					],
+				},
+			},
+			{
+				files: ["apps/src/features/*/server/**"],
+				rules: {
+					"no-restricted-imports": [
+						"error",
+						{
+							patterns: [
+								{
+									group: ["@/features/**", "!@/features/*/server/**"],
+									allowTypeImports: true,
+									message:
+										"features/*/server から server 以外の features は読めません。両側で使うものは utils に置いてください",
+								},
+								{
+									regex: "^(\\.\\./)+(components|hooks|utils|types)(/|$)",
+									allowTypeImports: true,
+									message:
+										"features/*/server から server 以外の features は読めません。両側で使うものは utils に置いてください",
+								},
+							],
+						},
+					],
+				},
+			},
+			{
+				files: ["apps/src/routes/**"],
+				rules: {
+					"no-restricted-imports": [
+						"error",
+						{
+							patterns: [
+								{
+									group: ["@/features/**", "!@/features/*/server/**"],
+									allowTypeImports: true,
+									message:
+										"routes から読める features は features/*/server だけです",
+								},
+							],
+						},
+					],
+				},
+			},
+		],
 		options: {
 			typeAware: true,
 			typeCheck: true,
