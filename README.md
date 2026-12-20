@@ -11,7 +11,7 @@
 - [Bun](https://bun.sh) workspaces
 - [Vite+](https://viteplus.dev)（`vp` CLI で Vite / Rolldown / Vitest / tsdown / Oxlint / Oxfmt / Vite Task をまとめて扱う）
 
-### `apps/web`（Void アプリ）
+### `apps`（Void アプリ）
 
 - [Void Pages](https://void.cloud/guide/pages-routing/overview) + [React 19](https://react.dev)
 - [Tailwind CSS v4](https://tailwindcss.com) + [Radix UI](https://www.radix-ui.com)
@@ -22,7 +22,7 @@
 
 開発は `vp run dev`、検証は `vp check`、`vp test run`、`vp run check-types`、`vp run build`。Void の型は型検査前に `void prepare` で生成する。
 
-D1/R2 のリソース ID とスキーマは `apps/web/void.config.ts`、`apps/web/drizzle/migrations` に保持する。認証用 migration は `apps/web/src/db/migrations` で管理し、既存テーブル用の旧 migration は自動適用しない。Void への移行の経緯は `docs/void-migration-plan.md` と `worklog.md` に残している。
+D1/R2 のリソース ID とスキーマは `apps/void.config.ts`、`apps/drizzle/migrations` に保持する。認証用 migration は `apps/src/db/migrations` で管理し、既存テーブル用の旧 migration は自動適用しない。Void への移行の経緯は `docs/void-migration-plan.md` と `worklog.md` に残している。
 
 ## 記事の管理
 
@@ -44,7 +44,7 @@ D1/R2 のリソース ID とスキーマは `apps/web/void.config.ts`、`apps/we
 - `BETTER_AUTH_SECRET`: セッション署名用。32文字以上のランダム値
 - `BLOG_SYNC_TOKEN`: `content/blog` の同期用。GitHub Actions の Secret にも同じ値を設定する
 
-認証用 migration を本番へ適用するときは、`apps/web` で `./node_modules/.bin/void db migrate --remote` を実行してから配信する。既存の記事・作者テーブルは変更しない。
+認証用 migration を本番へ適用するときは、`apps` で `./node_modules/.bin/void db migrate --remote` を実行してから配信する。既存の記事・作者テーブルは変更しない。
 
 ## ローカルの初期化
 
@@ -52,13 +52,13 @@ Node.js 24.21 以降と Bun 1.3.14 を使用する。`vp install` 後、初回�
 
 ```sh
 vp run build
-cd apps/web
+cd apps
 ./node_modules/.bin/drizzle-kit export --config drizzle.config.ts > /tmp/burio-local-schema.sql
 ./node_modules/.bin/wrangler d1 execute DB --local --config dist/ssr/wrangler.json --persist-to .void --file /tmp/burio-local-schema.sql
 ./node_modules/.bin/wrangler r2 object put burio-com-blog/burio.com_ogp.png --local --file public/burio.com_ogp.png --persist-to .void --content-type image/png
 ```
 
-既存データベースへ旧 SQL migration を再適用しない。上記の初期化後、または認証移行前の既存ローカル DB には、`apps/web` で次を一度だけ実行する。認証テーブルの追加と履歴記録を1つの transaction で行い、Void が既存ブログテーブルを移行履歴のない DB として拒否するのを防ぐ。
+既存データベースへ旧 SQL migration を再適用しない。上記の初期化後、または認証移行前の既存ローカル DB には、`apps` で次を一度だけ実行する。認証テーブルの追加と履歴記録を1つの transaction で行い、Void が既存ブログテーブルを移行履歴のない DB として拒否するのを防ぐ。
 
 ```sh
 {
