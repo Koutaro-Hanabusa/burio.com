@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { useImageUpload } from "../hooks/use-image-upload";
 import { cn } from "@/lib/utils";
 import { useRenderedMarkdown } from "../hooks/use-rendered-markdown";
-import { newPostMarkdown, parsePostMarkdown } from "../utils/frontmatter";
+import { newPostMarkdown, parsePostMarkdown } from "@/utils/frontmatter";
 import { AdminBlogPreview } from "./AdminBlogPreview";
 
 const empty = { markdown: newPostMarkdown };

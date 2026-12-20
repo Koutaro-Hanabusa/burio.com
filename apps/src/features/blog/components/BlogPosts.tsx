@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useBlogSearch } from "@/features/blog/hooks/use-blog-search";
 import type { BlogPostListItem } from "@/features/blog/types";
-import { parseTagsFromJson } from "@/features/blog/utils/parse-tags";
+import { parseTagsFromJson } from "@/utils/parse-tags";
 import { formatDate } from "@/utils/date";
 
 type BlogPostsProps = {

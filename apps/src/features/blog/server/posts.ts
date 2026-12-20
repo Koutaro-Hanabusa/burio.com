@@ -4,10 +4,7 @@ import { getSession } from "void/auth";
 import { posts, viewLogs } from "./schema";
 import { countContentChars } from "./count-content-chars";
 import { getClientIP } from "./client-ip";
-import {
-	postToInput,
-	stringifyPostMarkdown,
-} from "@/features/blog/utils/frontmatter";
+import { postToInput, stringifyPostMarkdown } from "@/utils/frontmatter";
 
 export type BlogEnv = {
 	DB: D1Database;

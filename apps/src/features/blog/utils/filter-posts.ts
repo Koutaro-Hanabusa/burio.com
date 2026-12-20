@@ -1,4 +1,4 @@
-import { parseTagsFromJson } from "./parse-tags";
+import { parseTagsFromJson } from "@/utils/parse-tags";
 
 type FilterablePost = {
 	title: string;

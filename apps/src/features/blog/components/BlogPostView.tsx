@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useRenderedMarkdown } from "@/features/blog/hooks/use-rendered-markdown";
 import { useSharePost } from "@/features/blog/hooks/use-share-post";
 import type { BlogPost } from "@/features/blog/types";
-import { parseTagsFromJson } from "@/features/blog/utils/parse-tags";
+import { parseTagsFromJson } from "@/utils/parse-tags";
 import { formatDate } from "@/utils/date";
 
 type BlogPostViewProps = {
