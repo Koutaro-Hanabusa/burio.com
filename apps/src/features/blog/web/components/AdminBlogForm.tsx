@@ -1,7 +1,6 @@
-import { Form, Link, useForm } from "@void/react";
+import { Form, Link } from "@void/react";
 import { motion } from "framer-motion";
-import type React from "react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useState } from "react";
 import {
 	RiArrowLeftLine,
 	RiEyeLine,
@@ -10,84 +9,56 @@ import {
 } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useImageUpload } from "../hooks/use-image-upload";
 import { cn } from "@/lib/utils";
-import { useRenderedMarkdown } from "../hooks/use-rendered-markdown";
-import { newPostMarkdown, parsePostMarkdown } from "@/utils/frontmatter";
+import {
+	type PostForm,
+	type PostFormValues,
+	useEditPostForm,
+	useNewPostForm,
+	usePostEditor,
+} from "../hooks/use-post-form";
 import { AdminBlogPreview } from "./AdminBlogPreview";
 
-const empty = { markdown: newPostMarkdown };
-
-type Props = {
-	mode: "new" | "edit";
-	id?: number;
-	initialData?: typeof empty;
-	headingText: string;
-};
+type Props = { headingText: string } & (
+	| { mode: "new" }
+	| { mode: "edit"; id: number; initialData: PostFormValues }
+);
 
 export function AdminBlogForm(props: Props) {
 	return props.mode === "new" ? (
-		<NewBlogForm {...props} />
+		<NewBlogForm headingText={props.headingText} />
 	) : (
 		<EditBlogForm {...props} />
 	);
 }
 
-// 500 や 401 でもフォームを作り直さず、入力を残したまま form.error に出す
-function NewBlogForm({ initialData = empty, ...props }: Props) {
-	const form = useForm("/admin/blog/new", initialData, {
-		throwOnError: false,
-	});
-	return <BlogFormFields {...props} initialData={initialData} form={form} />;
+function NewBlogForm({ headingText }: { headingText: string }) {
+	const form = useNewPostForm();
+	return <BlogFormView mode="new" headingText={headingText} form={form} />;
 }
 
-function EditBlogForm({ initialData = empty, id, ...props }: Props) {
-	const form = useForm("/admin/blog/:id/edit", initialData, {
-		params: { id: String(id ?? "") },
-		throwOnError: false,
-	});
-	return (
-		<BlogFormFields {...props} id={id} initialData={initialData} form={form} />
-	);
-}
-
-function BlogFormFields({
-	mode,
+function EditBlogForm({
 	id,
 	initialData,
 	headingText,
-	form,
-}: Props & {
-	initialData: typeof empty;
-	form: ReturnType<typeof useForm<"/admin/blog/new">>;
-}) {
-	const markdownRef = useRef(initialData.markdown);
-	useEffect(() => {
-		markdownRef.current = initialData.markdown;
-	}, [id, initialData.markdown]);
-	const markdownId = useId();
-	const setMarkdown: React.Dispatch<React.SetStateAction<string>> = (value) => {
-		const next =
-			typeof value === "function" ? value(markdownRef.current) : value;
-		markdownRef.current = next;
-		form.setData("markdown", next);
-	};
-	const { textareaProps } = useImageUpload(setMarkdown);
-	const [showPreview, setShowPreview] = useState(true);
+}: Extract<Props, { mode: "edit" }>) {
+	const form = useEditPostForm(id, initialData);
+	return <BlogFormView mode="edit" headingText={headingText} form={form} />;
+}
 
-	// キー入力ごとに描画とリンクカードの OGP 取得が走らないよう遅らせる
-	const [previewMarkdown, setPreviewMarkdown] = useState(initialData.markdown);
-	useEffect(() => {
-		const timer = setTimeout(() => setPreviewMarkdown(form.data.markdown), 300);
-		return () => clearTimeout(timer);
-	}, [form.data.markdown]);
-	const parsed = useMemo(
-		() => parsePostMarkdown(previewMarkdown),
-		[previewMarkdown],
-	);
-	const { htmlContent, contentRef } = useRenderedMarkdown(
-		parsed.ok ? parsed.post.content : parsed.body,
-	);
+function BlogFormView({
+	mode,
+	headingText,
+	form,
+}: {
+	mode: Props["mode"];
+	headingText: string;
+	form: PostForm;
+}) {
+	const { setMarkdown, textareaProps, parsed, htmlContent, contentRef } =
+		usePostEditor(form);
+	const markdownId = useId();
+	const [showPreview, setShowPreview] = useState(true);
 
 	return (
 		<motion.div
