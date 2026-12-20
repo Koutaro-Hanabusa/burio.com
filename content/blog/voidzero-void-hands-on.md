@@ -75,20 +75,22 @@ apps/                          # Void(Worker: burio-com)
     │   └── upload/image.ts
     ├── features/
     │   ├── blog/
-    │   │   ├── components/
-    │   │   ├── hooks/
-    │   │   ├── utils/
+    │   │   ├── web/           # 画面から使う
+    │   │   │   ├── components/
+    │   │   │   ├── hooks/
+    │   │   │   └── utils/
     │   │   └── server/        # D1・R2 の読み書き、OG 画像
     │   ├── admin/
-    │   │   ├── components/
+    │   │   ├── web/
     │   │   └── server/        # 管理者かどうかの確認
     │   └── home/
+    │       └── web/
     ├── auth.ts                # GitHub ログイン(defineAuth)
     └── db/migrations/         # 認証のテーブル
 ```
 
 ざっくり言うと、`routes/` がバックエンド、`pages/` がフロントエンドです。`pages/` の中でも、`.server.ts` で終わるファイルはサーバーで動きます。移行前に serverFn で書いていたところは、ここに置き換わりました。
-`features/` の中の `server/` には、`routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどをドメインごとに置いています。
+`features/` は、ドメインごとに `web/` と `server/` に分けています。`web/` には画面から使う部品や hooks を、`server/` には `routes/` と `.server.ts` の両方から使う、D1・R2 の読み書きなどを置いています。
 
 何を何に置き換えたかは、次のとおりです。
 
