@@ -9,8 +9,8 @@ import {
 } from "react-icons/ri";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useBlogSearch } from "@/features/blog/hooks/use-blog-search";
-import type { BlogPostListItem } from "@/features/blog/types";
+import { useBlogSearch } from "@/features/blog/web/hooks/use-blog-search";
+import type { BlogPostListItem } from "@/features/blog/web/types";
 import { parseTagsFromJson } from "@/utils/parse-tags";
 import { formatDate } from "@/utils/date";
 

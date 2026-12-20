@@ -9,7 +9,7 @@ import {
 } from "react-icons/ri";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import type { BlogPostListItem } from "@/features/blog/types";
+import type { BlogPostListItem } from "@/features/blog/web/types";
 import { formatDateShort } from "@/utils/format-date-short";
 
 export const AdminBlogList = ({ posts }: { posts: BlogPostListItem[] }) => {

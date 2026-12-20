@@ -1,5 +1,5 @@
 import { ContentLayout } from "@/components/layouts/ContentLayout";
-import { AdminBlogForm } from "@/features/blog/components/AdminBlogForm";
+import { AdminBlogForm } from "@/features/blog/web/components/AdminBlogForm";
 import { postToInput, stringifyPostMarkdown } from "@/utils/frontmatter";
 import type { Props } from "./edit.server";
 
