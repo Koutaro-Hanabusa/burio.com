@@ -1,5 +1,5 @@
 ---
-title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 21日目]番外編: Vinext ってなんだ？OpenNext・Upwind との違い"
+title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 21日目]流行りの Upwind ってなんだ？OpenNext・Vinext との違い"
 tags: ["voidzero", "vite", "nextjs", "vinext", "opennext", "upwind"]
 published: true
 ---
