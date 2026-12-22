@@ -139,8 +139,7 @@ Pages・loader・Actions のしくみは22日目に書いたので、ここで�
 
 ### ページとデータの取得
 
-画面は `pages/` に置き、データの取得は画面の隣の `.server.ts` に書きます。たとえば記事のページは、`pages/blog/[id].tsx` と `pages/blog/[id].server.ts` が組になっていて、`.server.ts` に loader と head を書いています。
-移行前は、ブログの画面は serverFn から tRPC で `apps/server` を呼び、管理画面は tRPC と TanStack Query で同じく `apps/server` を呼んでいました。今は loader から D1 と R2 を直接読むので、間に API を挟まなくなりました。
+移行前は、ブログの画面は serverFn から tRPC で `apps/server` を呼び、管理画面は tRPC と TanStack Query で同じく `apps/server` を呼んでいました。今は `.server.ts` の loader から D1 と R2 を直接読むので、間に API を挟まなくなりました。
 serverFn との違いは、`.server.ts` がそのページ専用なところです。serverFn は関数としてどこからでも呼べますが、loader の結果はそのページに props で渡され、action には `Form`・`useForm` から送ります。このサイトでは serverFn をブログのページの loader の中でだけ呼んでいたので、そのまま loader に置き換えられました。
 
 ### 記事の作成・更新・削除
@@ -149,7 +148,7 @@ serverFn との違いは、`.server.ts` がそのページ専用なところで�
 
 ### API
 
-画像のアップロードや閲覧数、OG 画像のように、画面ではなく HTTP のレスポンスをそのまま返すものは `routes/` に置き、`defineHandler` で書いています。Hono は直接使わなくなりましたが、`defineHandler` の中では Hono の context を使っています。ここは24日目で詳しく見ます。
+画像のアップロードや閲覧数、OG 画像のように、画面ではなく HTTP のレスポンスをそのまま返すものは `routes/` に置き、`defineHandler` で書いています。Hono は直接使わなくなりましたが、`defineHandler` の中では Hono の context を使っています。ここは24日目で詳しく見たいと思います。
 
 ### 管理者の認証
 
@@ -157,7 +156,7 @@ serverFn との違いは、`.server.ts` がそのページ専用なところで�
 
 ### 記事の保存先
 
-記事の保存先は、D1 と R2 のまま変えていません。ブラウザで書いて、画像を貼って、保存したらすぐ出る、という今の書き方を残したかったからです。
+記事の保存先は、D1 と R2 のまま変えていません。
 Void には Markdown をページにする `@void/md` もありますが、これはソースに置いた Markdown ファイルをページにする機能です。ブラウザで編集する使い方とは違うので、使っていません。
 
 ## `void/image`
@@ -183,4 +182,3 @@ OG画像の機能が追加されたのもとても助かっています。
 
 前の記事でも書きましたが、本当にこれでいい感はあります。もちろんプロダクションレベルになると課題は見つかってくるのかもしれませんが、個人の範疇であればVoidをフレームワークとして使うか、またはプラグインとしてTanStackと合体させるのを選ぶと思いました。
 
-24日目は、移行で使った `defineHandler` を Hono 5 のものと比べてみます。
