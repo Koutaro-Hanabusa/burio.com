@@ -233,14 +233,14 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
 | -------------------- | -------------------------------------- | ---------------------------------------------- |
 | 始まり               | 2026-02、型を付けるため                | 2026-10、検証のため                            |
 | middleware           | 引数に前から並べる                     | 同じ                                           |
-| 戻り値の変換         | JSON・HTML・204                        | ほぼ同じ(JSX も HTML になる)                   |
-| 返した値のステータス | 200 になる                             | `c.status()` が効く                            |
+| 戻り値の変換         | JSON・HTML(文字列だけ)・204            | 同じ。JSX と `html` も HTML になる             |
+| 返した値のステータス | `routes/` では 200 になり、ヘッダーも消える | `c.status()` と `c.header()` が効く       |
 | 検証の書き方         | `defineHandler.withValidator({…})(fn)` | `defineHandler({…})(fn)`                       |
 | 検証できる場所       | body・query・params                    | param・query・header・cookie・form・json・body |
 | レスポンスの検証     | なし                                   | あり                                           |
-| throw したとき       | `routes/` は `next()` の後ろが動かない | 動く                                           |
+| throw したとき       | 引数に並べた middleware の `next()` の後ろが動かない | 動く                             |
 | ページの loader      | 使える                                 | 機能がない                                     |
-| 動く Hono            | 4・5(1.19.0 から)                      | 5                                              |
+| 動く Hono            | 4(1.19.0 から 5 も)                    | 5                                              |
 
 ## 動かしてみる: c.status() が効かない
 
