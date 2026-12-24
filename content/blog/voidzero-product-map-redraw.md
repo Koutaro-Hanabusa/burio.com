@@ -10,38 +10,65 @@ published: false
 
 ![VoidZero プロダクトマップ](./images/voidzero-product-map.png)
 
-- 最終日。1日目のマップを、24日間でわかったことで描き直す
+- 最終日。1日目の記事を読み返して、24日間でわかった「1日目に書いていなかったこと」をふりかえる
+- 最後に、わかったことを足したマップを見せる
 
-## 1日目のマップ
+## 1日目に書いていなかったこと
 
-- 2026年10月時点で描いたもの
-- Void が Vite+ を標準のツールチェーンとして使う
-- Vite+ の中に Vitest・Vite・tsdown・Vite Task・Oxlint・Oxfmt
-- Vite と tsdown が Rolldown を使い、Rolldown が Oxc の部品を使う
-- Oxc の部品は Parser・Transformer・Minifier・Resolver・TypeScript Runner
+### Vite・Rolldown(2〜4日目)
 
-## 途中で足したもの
+- 1日目: 開発は esbuild、本番は Rollup で挙動がズレる、とだけ書いた
+- 使い分けていたのは、速さとプラグイン API のどちらも手放せなかったから(2日目)
+- Rolldown の変換・解決・ミニファイの多くは Oxc の部品(3日目)
+- 公式のベンチマークの1位は Bun だった(4日目)
 
-- napi-rs(15日目): Rust を Node.js から呼ぶ
-- Type Checker の tsrs(16・17日目): Oxc の中
-- 要確認: ほかの回の画像で、ほかに足したものがないか
+### Vitest(5・6日目)
 
-## まだマップにないもの
+- 1日目: 内部で Vite を使っている、とだけ書いた
+- 変換はメインプロセスの Vite に任せ、ワーカーは受け取ったコードを実行するだけ(5日目)
+- Browser Mode は本物のブラウザの中で、テストファイルごとに iframe を作って動かす(6日目)
 
-- Void の中身: SDK・CLI・Platform、サーバー側の Hono(22〜24日目)
-- 線
-  - Oxlint の type-aware linting が tsrs を使う(9日目)
-  - Void が Vite のプラグインとして入る(22日目)
-  - napi-rs がどこをつないでいるか(15日目)
-- 要決定: Vinext を枠の外に点線で置くか。Cloudflare 製で、VoidZero のものではない(21日目)
-- 要決定: Cloudflare をマップに入れるか
+### Oxc(7〜14日目)
 
-## 描き直したマップ
+- 1日目: ツールの一覧と、ひとことの説明だけ
+- そもそも Rust だとなぜ速いのか(8日目)
+- 小さいプロジェクトの lint と format は約3倍で、公式の数字ほどは出ない。type-aware linting は約63倍(9日目)
+- 1日目に「SWC よりも3倍高速」と書いた parser は、SWC Next には少し負けていた。共有しているのは AST ではなく parser という部品(10日目)
+- transformer に Rust 版の React Compiler が入ってきた(11日目)
+- minifier は `const` を `let` に変えてまで1文字を削る(12日目)
+- 同じ import でも、dev と本番で違うファイルが読まれることがある(13日目)
+- oxc-node は `vpx` の中で動いている(14日目)
 
+### 1日目に名前すら出ていなかったもの
+
+- napi-rs(15日目): Rust を Node.js から呼ぶ。oxlint や rolldown など9つのパッケージがこれで作られていた
+- tsrs(16・17日目): TypeScript 7 を Rust に移植したもの。TypeScript 7.1 RC より2倍以上速い
+- Hono(24日目): Void のサーバー側のルーティング。VoidZero のものではない
+- OpenNext・Vinext・Upwind(21日目): Next.js をいろんなところで動かすもの。VoidZero のものではない
+
+### Vite+(18〜20日目)
+
+- 1日目: 1つのコマンドと1つの設定にまとまる、と書いた。tsdown と Vite Task は名前だけ
+- 最初は有料の製品になる予定だった(18日目)
+- Vite Task は、読んだファイルを自動で見つけてキャッシュする。当たったときの速さは Turborepo が上(19日目)
+- tsdown は sxzz さんの個人のプロジェクトから始まった。typescript が入っていなければ、lint 用の tsrs が型定義も作る(20日目)
+
+### Void(22〜24日目)
+
+- 1日目: リソースを推論してくれる、と書いた
+- 推論は import と env の名前を見ているだけ。拾えないものは `inference.bindings` で書ける(22日目)
+- このサイトを移したら、TanStack Query と Form まで剥がせた(23日目)
+- `defineHandler` は Void が先で、Hono 5 があとから形を合わせた(24日目)
+
+## 最終的にはこういう感じでした
+
+- 描き直したマップをここに置く
+- 足すもの: napi-rs、tsrs(Oxc の中)、Hono(Void の中)
+- 足す線: Oxlint → tsrs(9日目)、tsdown → tsrs(typescript が入っていないとき。20日目)、Vite+ の `vpx` → oxc-node(14日目)
+- 要決定: Vinext と Cloudflare を枠の外に置くか
 - 要確認: 1日目のマップの元データ。リポジトリには PNG しかない
-- 要確認: 新しい画像は別の名前にして、1日目の画像を上書きしない
-- 要確認: 「2026年10月時点」を「2026年12月時点」にする
+- 新しい画像は別の名前にして、「2026年12月時点」にする
 
-## 振り返り
+## 感想
 
 - ここは本人が書く
