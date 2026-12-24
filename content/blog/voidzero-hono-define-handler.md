@@ -233,12 +233,34 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
 
 ## 動かしてみる: c.status() が効かない
 
-- `c.status(201)` と `c.header()` のあとで、値を返す
-- Void は 200 になり、ヘッダーが消える。Hono 5 は 201 で、ヘッダーが残る
-- Void は `Response.json()` で新しく Response を作り、Hono は `c.json()` で作るから
-- Void では `return c.json(data, 201)` と書く。ドキュメントの例もこの書き方
-- 要確認: Void のアプリと Hono 5 を入れて、実物で確かめる(今は同じ包み方で試しただけ)
-- 要確認: throw したときの挙動も試す
+`c.status()` と `c.header()` のあとで値を返すと、Void と Hono 5 で結果が変わります。
+
+```ts
+// routes/api/maintenance.ts
+import { defineHandler } from 'void';
+
+export const GET = defineHandler((c) => {
+  c.status(503);
+  c.header('Retry-After', '120');
+  return { message: 'Down for maintenance' };
+});
+```
+
+void 1.18.1 のアプリで試すと、次のようになりました。dev でも preview でも同じです。
+
+| 書き方                           | ステータス | Retry-After |
+| -------------------------------- | ---------- | ----------- |
+| ページの loader で値を返す       | 503        | 120         |
+| `routes/` で値を返す             | 200        | なし        |
+| `routes/` で `c.json()` を返す   | 503        | 120         |
+
+Hono 5 の `defineHandler` では、503 になり、ヘッダーも残ります。
+
+Void は `Response.json()` で新しく Response を作っていて、`c` を見ていません。Hono は `c.json()` で作るので、`c.status()` と `c.header()` が効きます。ページの loader は [#788](https://github.com/voidzero-dev/void/pull/788) で `c.status()` を見るようになりましたが、`routes/` はそのままです。
+
+今は `return c.json(data, 503)` と書けば効きます。ただ、そう書くと、型付きのクライアントでこのルートのレスポンスの型がなくなります。
+
+Issue([#1463](https://github.com/voidzero-dev/void/issues/1463))を立てて、直す PR([#1469](https://github.com/voidzero-dev/void/pull/1469))を draft で出しています。再現用のリポジトリは https://github.com/Koutaro-Hanabusa/void-routes-status-repro です。
 
 ## Void で Hono 5 の defineHandler を使える？
 
