@@ -264,9 +264,11 @@ Issue([#1463](https://github.com/voidzero-dev/void/issues/1463))を立てて、�
 
 ## Void で Hono 5 の defineHandler を使える？
 
-- 2026-12-20 に #1417 がマージされ、2026-12-22 の 1.19.0 から Void は Hono 4 と 5 のどちらでも動くようになった(peer は `^4.13.26 || ^5.0.3`)
-- Hono の `defineHandler` も動く。ただ、型付きのクライアントとページの props に型が付かないので、`void` から import する
-- 出典: https://void.cloud/integrations/hono#hono-4-and-hono-5 、https://github.com/voidzero-dev/void/pull/1417
+2026-12-20 に [#1417](https://github.com/voidzero-dev/void/pull/1417) がマージされ、2026-12-22 の 1.19.0 から、Void は Hono 4 と 5 のどちらでも動くようになりました。peer dependencies の範囲は `^4.13.26 || ^5.0.3` です。
+
+Hono 5 の `defineHandler` を `routes/` に置いても動きます。返ってくるのは Hono が `c.json()` で作った Response なので、さきほどの `c.status(503)` も効きます。Void の `createHttpRouteHandler` に Hono 5.0.4 の `defineHandler` を渡して試しました。
+
+ただ、[ドキュメント](https://void.cloud/integrations/hono#hono-4-and-hono-5)には、`defineHandler` と `defineMiddleware` は `void` から import し続けるように書かれています。型付きの fetch クライアントとページの props は、Void の `defineHandler` から型を取るためです。
 
 ## まとめ
 
