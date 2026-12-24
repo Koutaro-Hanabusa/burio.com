@@ -229,7 +229,7 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
 | レスポンスの検証     | なし                                   | あり                                           |
 | throw したとき       | `routes/` は `next()` の後ろが動かない | 動く                                           |
 | ページの loader      | なる                                   | ない                                           |
-| 動く Hono            | 4(#1417 から 5 も)                     | 5                                              |
+| 動く Hono            | 4・5(1.19.0 から)                      | 5                                              |
 
 ## 動かしてみる: c.status() が効かない
 
@@ -264,10 +264,9 @@ Issue([#1463](https://github.com/voidzero-dev/void/issues/1463))を立てて、�
 
 ## Void で Hono 5 の defineHandler を使える？
 
-- 2026-12-20 に #1417 がマージされ、Void は Hono 4 と 5 のどちらでも動くようになった
+- 2026-12-20 に #1417 がマージされ、2026-12-22 の 1.19.0 から Void は Hono 4 と 5 のどちらでも動くようになった(peer は `^4.13.26 || ^5.0.3`)
 - Hono の `defineHandler` も動く。ただ、型付きのクライアントとページの props に型が付かないので、`void` から import する
 - 出典: https://void.cloud/integrations/hono#hono-4-and-hono-5 、https://github.com/voidzero-dev/void/pull/1417
-- 要確認: 公開前に npm に出たか
 
 ## まとめ
 
