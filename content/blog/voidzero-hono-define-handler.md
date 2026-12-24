@@ -1,5 +1,5 @@
 ---
-title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 24日目]Hono の define handler ってなんだ？"
+title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 24日目]Hono の defineHandler ってなんだ？"
 tags: ["voidzero", "void", "hono"]
 published: true
 ---
@@ -10,6 +10,9 @@ published: true
 
 本日はHonoです。VoidZeroのプロダクトではないですが、作者のyusukebeさんはCloudflare所属ですし、なによりVoidの実装に使用されています。
 routes配下に定義したAPIも、Honoの上で動いています。
+
+私は最初、Void の `defineHandler` は、Hono の experimental な機能を先取りして実装しているのかと思っていました。Void が Hono を使っているという話もあったので、そう思い込んでいましたが、勘違いでしたw
+この記事では、2つの `defineHandler` がそれぞれどう生まれて、どこが違うのかを見ていきます。
 
 ![プロダクトマップ上の Hono の位置](./images/voidzero-hono-define-handler-map.png)
 
@@ -96,7 +99,7 @@ export function defineHandler(...args) {
 }
 ```
 
-ハンドラが返した値は、[`convertReturnValue`](https://github.com/voidzero-dev/void/blob/v1.13.1/packages/void/src/runtime/handler/response.ts#L21) で Response に変わります。この規則は、最初のコミットから変わっていません。
+ハンドラが返した値は、[`convertReturnValue`](https://github.com/voidzero-dev/void/blob/v1.13.1/packages/void/src/runtime/handler/response.ts#L21) で Response に変わるようになっています。
 
 - オブジェクト・配列・数値・真偽値は JSON
 - 文字列は `text/html`
@@ -167,7 +170,13 @@ const handler = validatedHandler({
 
 middleware の渡し方も、オプションではなく、Void と同じく引数に前から並べる形になりました。
 
-10-08 に、v5 のブランチの `hono/factory` へ experimental として入りました。12-03 に、入口が `hono/handler` に移りました([#5693](https://github.com/honojs/hono/pull/5693))。同じ PR で `composeHandlers()` が入り、ハンドラが throw したときも、middleware の `await next()` より後ろが動くようになりました。この問題を報告した [#5689](https://github.com/honojs/hono/issues/5689) には、Void の `routes/` でも同じことが起きると書かれています。そして 2026-12-08 の [5.0.0](https://github.com/honojs/hono/releases/tag/v5.0.0) で出ました。5.0.0 の時点でも、まだ experimental です。
+そのあとは、次のように進みました。
+
+- 10-08: v5 のブランチの `hono/factory` へ experimental として入る
+- 12-03: 入口が `hono/handler` に移る([#5693](https://github.com/honojs/hono/pull/5693))
+- 12-08: [5.0.0](https://github.com/honojs/hono/releases/tag/v5.0.0) で出る(この時点でも、まだ experimental)
+
+#5693 では `composeHandlers()` も入り、ハンドラが throw したときも、middleware の `await next()` より後ろが動くようになりました。この問題を報告した [#5689](https://github.com/honojs/hono/issues/5689) には、Void の `routes/` でも同じことが起きると書かれています。
 
 使い方は、ドキュメントの [Handler Helper](https://hono.dev/docs/helpers/handler) にあります。値を返すと Response に変わり、middleware はハンドラの前に並べます。
 
@@ -198,7 +207,7 @@ app.post(
 )
 ```
 
-v5.0.0 の[実装](https://github.com/honojs/hono/blob/v5.0.0/src/helper/handler/define-handler.ts#L257)で、戻り値を Response に変える `toResponse` は次のとおりです。規則は Void と同じですが、Response は `c.json()` や `c.html()` で作ります。
+v5.0.0 の[実装](https://github.com/honojs/hono/blob/v5.0.0/src/helper/handler/define-handler.ts#L257)で、戻り値を Response に変える `toResponse` は次のとおりです。規則は Void とほぼ同じですが、JSX と `html` タグも HTML として返します。また、Response は `c.json()` や `c.html()` で作ります。
 
 ```ts
 // src/helper/handler/define-handler.ts(v5.0.0)
@@ -218,17 +227,19 @@ const toResponse = (c: Context, result: unknown): Response | Promise<Response> =
 
 ## 同じところ・違うところ
 
+この記事を書いたことで、2つは形が似ているものの、別のものだと気づくことができました。違いを表にまとめます。
+
 |                      | Void                                   | Hono 5                                         |
 | -------------------- | -------------------------------------- | ---------------------------------------------- |
 | 始まり               | 2026-02、型を付けるため                | 2026-10、検証のため                            |
 | middleware           | 引数に前から並べる                     | 同じ                                           |
-| 戻り値の変換         | JSON・HTML・204                        | 同じ                                           |
+| 戻り値の変換         | JSON・HTML・204                        | ほぼ同じ(JSX も HTML になる)                   |
 | 返した値のステータス | 200 になる                             | `c.status()` が効く                            |
 | 検証の書き方         | `defineHandler.withValidator({…})(fn)` | `defineHandler({…})(fn)`                       |
 | 検証できる場所       | body・query・params                    | param・query・header・cookie・form・json・body |
 | レスポンスの検証     | なし                                   | あり                                           |
 | throw したとき       | `routes/` は `next()` の後ろが動かない | 動く                                           |
-| ページの loader      | なる                                   | ない                                           |
+| ページの loader      | 使える                                 | 機能がない                                     |
 | 動く Hono            | 4・5(1.19.0 から)                      | 5                                              |
 
 ## 動かしてみる: c.status() が効かない
@@ -256,7 +267,7 @@ void 1.18.1 のアプリで試すと、次のようになりました。dev で�
 
 Hono 5 の `defineHandler` では、503 になり、ヘッダーも残ります。
 
-Void は `Response.json()` で新しく Response を作っていて、`c` を見ていません。Hono は `c.json()` で作るので、`c.status()` と `c.header()` が効きます。ページの loader は [#788](https://github.com/voidzero-dev/void/pull/788) で `c.status()` を見るようになりましたが、`routes/` はそのままです。
+Void は `Response.json()` で新しく Response を作っていて、`c` を見ていません。Hono は `c.json()` で作るので、`c.status()` と `c.header()` が効きます。ページの loader は [#788](https://github.com/voidzero-dev/void/pull/788) で `c.status()` を見るようになりましたが、`routes/` は 1.19.0 のソースでもそのままです。
 
 今は `return c.json(data, 503)` と書けば効きます。ただ、そう書くと、型付きのクライアントでこのルートのレスポンスの型がなくなります。
 
@@ -266,7 +277,7 @@ Issue([#1463](https://github.com/voidzero-dev/void/issues/1463))を立てて、�
 
 2026-12-20 に [#1417](https://github.com/voidzero-dev/void/pull/1417) がマージされ、2026-12-22 の 1.19.0 から、Void は Hono 4 と 5 のどちらでも動くようになりました。peer dependencies の範囲は `^4.13.26 || ^5.0.3` です。
 
-Hono 5 の `defineHandler` を `routes/` に置いても動きます。返ってくるのは Hono が `c.json()` で作った Response なので、さきほどの `c.status(503)` も効きます。Void の `createHttpRouteHandler` に Hono 5.0.4 の `defineHandler` を渡して試しました。
+Void の `createHttpRouteHandler` に Hono 5.0.4 の `defineHandler` を渡して試した範囲では、Hono 5 の `defineHandler` も動きました。返ってくるのは Hono が `c.json()` で作った Response なので、さきほどの `c.status(503)` も効きます。
 
 ただ、[ドキュメント](https://void.cloud/integrations/hono#hono-4-and-hono-5)には、`defineHandler` と `defineMiddleware` は `void` から import し続けるように書かれています。型付きの fetch クライアントとページの props は、Void の `defineHandler` から型を取るためです。
 
@@ -274,11 +285,13 @@ Hono 5 の `defineHandler` を `routes/` に置いても動きます。返って
 
 今日は、Void と Hono 5 の `defineHandler` を見てきました。
 
-Void の `defineHandler` は、2026-02 に型を付けるために生まれ、middleware と検証を足しながら、`routes/`・loader・Actions で使われるようになりました。Hono の `defineHandler` は、2026-10 に検証の書き忘れをなくすために生まれ、名前と形を Void に合わせて、5.0.0 で experimental として入りました。
+Void の `defineHandler` は、2026-02 に型を付けるために生まれ、middleware と検証を足しながら、`routes/`・loader・Actions で使われるようになりました。
+Hono の `defineHandler` は、2026-10 に検証の書き忘れをなくすために生まれ、名前と形を Void に合わせて、5.0.0 で experimental として入りました。
 
 形は同じでも、中身には違いがあります。値を返したときに `c.status()` と `c.header()` が効くかどうかと、throw したときに middleware の `next()` の後ろが動くかどうかです。前者は Issue を立てて、直す PR を出しています。
+Void のアプリでは、ドキュメントのとおり `void` から import するのがよさそうです。
 
-- 感想メモ: 最初は、Hono の experimental な機能を Void が先に出していると思っていた。実際は Evan さんが自分で作ったもので、あとから Hono が形を合わせて対応していたのがおもしろい
-- 感想メモ: 同じものだと思っていたが、この記事を書いたおかげで違うところに気付き、コントリビュートまでできそうで熱い
+先取りどころか、実際は Evan さんが先に作っていて、あとから Hono が形を合わせていたのがおもしろかったです。
+同じものだと思っていましたが、この記事を書いたおかげで違うところに気付き、コントリビュートのチャンス？が転がってきたのもおもしろいですw
 
-明日の25日目は、プロダクトマップを描き直します。
+明日はなんと最終日です！
