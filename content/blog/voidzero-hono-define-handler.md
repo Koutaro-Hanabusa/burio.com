@@ -1,7 +1,7 @@
 ---
 title: "[ぶりおのVoidZeroめっちゃ理解アドベントカレンダー 24日目]Hono の define handler ってなんだ？"
 tags: ["voidzero", "void", "hono"]
-published: false
+published: true
 ---
 
 ## はじめに
