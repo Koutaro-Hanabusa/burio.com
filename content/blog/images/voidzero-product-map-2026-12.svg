@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1567" width="2400" height="1880"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="26" markerHeight="26" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#57606a"/></marker></defs><rect width="2000" height="1567" fill="#fff"/>
+<text x="1000" y="82" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="50" font-weight="600" fill="#1f2328" text-anchor="middle">VoidZero プロダクトマップ</text>
+<rect x="100" y="133" width="1800" height="140" rx="22" fill="#1f2328" stroke="#1f2328" stroke-width="3"/>
+<text x="690" y="192" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="44" font-weight="600" fill="#fff" text-anchor="middle">Void</text>
+<text x="690" y="240" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="22" font-weight="400" fill="#d0d7de" text-anchor="middle">Vite のフルスタックアプリを Cloudflare で構築・デプロイ(SDK / CLI / Platform)</text>
+<rect x="1318" y="154" width="552" height="98" rx="14" fill="#fff" stroke="#ff5b11" stroke-width="3"/>
+<text x="1594" y="195" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="32" font-weight="600" fill="#1f2328" text-anchor="middle">Hono</text>
+<text x="1594" y="231" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">サーバー側のルーティング</text>
+<path d="M1000 277V352" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<text x="1022" y="322" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="start">標準のツールチェーンとして Vite+ を利用</text>
+<rect x="100" y="360" width="1800" height="327" rx="26" fill="#f3f0ff" stroke="#8f7ee7" stroke-width="3"/>
+<text x="142" y="414" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="42" font-weight="600" fill="#5b3fd6" text-anchor="start">Vite+</text>
+<text x="270" y="414" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="22" font-weight="400" fill="#57606a" text-anchor="start">vp コマンド 1 つにまとめた統合ツールチェーン</text>
+<path d="M126 1043H1261Q1287 1043 1287 1017V466Q1287 440 1313 440H1874Q1900 440 1900 466V1351Q1900 1377 1874 1377H126Q100 1377 100 1351V1069Q100 1043 126 1043Z" fill="#16a3b5" fill-opacity=".12" stroke="#16a3b5" stroke-width="4"/>
+<rect x="142" y="460" width="258" height="173" rx="14" fill="#fff" stroke="#729b1b" stroke-width="3"/>
+<text x="271.0" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Vitest</text>
+<text x="271.0" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">テストランナー</text>
+<text x="271.0" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp test</text>
+<rect x="433" y="460" width="259" height="173" rx="14" fill="#fff" stroke="#646cff" stroke-width="3"/>
+<text x="562.5" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Vite</text>
+<text x="562.5" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">開発サーバー・ビルド</text>
+<text x="562.5" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp dev / build</text>
+<rect x="724" y="460" width="260" height="173" rx="14" fill="#fff" stroke="#e88f2a" stroke-width="3"/>
+<text x="854.0" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">tsdown</text>
+<text x="854.0" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">ライブラリビルド</text>
+<text x="854.0" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp pack</text>
+<rect x="1016" y="460" width="259" height="173" rx="14" fill="#fff" stroke="#8b949e" stroke-width="3"/>
+<text x="1145.5" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Vite Task</text>
+<text x="1145.5" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">タスクランナー</text>
+<text x="1145.5" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp run</text>
+<rect x="1308" y="460" width="259" height="173" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1437.5" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Oxlint</text>
+<text x="1437.5" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">リンター</text>
+<text x="1437.5" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp lint</text>
+<rect x="1599" y="460" width="259" height="173" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1728.5" y="517.09" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Oxfmt</text>
+<text x="1728.5" y="560.34" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">フォーマッター</text>
+<text x="1728.5" y="601.86" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">vp fmt</text>
+<path d="M400 547H426" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<path d="M562 636V782" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<path d="M820 636V782" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<rect x="433" y="790" width="551" height="133" rx="14" fill="#fff4e6" stroke="#fd7e14" stroke-width="3"/>
+<text x="708" y="846" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="38" font-weight="600" fill="#c2570c" text-anchor="middle">Rolldown</text>
+<text x="708" y="893" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="22" font-weight="400" fill="#57606a" text-anchor="middle">Rust 製バンドラー(esbuild + Rollup を統合)</text>
+<path d="M708 926V1035" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<text x="732" y="990" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="start">Oxc の部品を利用</text>
+<rect x="1380" y="800" width="406" height="165" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1583.0" y="854.45" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Type Checker</text>
+<text x="1583.0" y="895.7" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">型をチェック</text>
+<text x="1583.0" y="935.3" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">tsrs</text>
+<path d="M1437 636V792" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<text x="1457" y="745" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="20" font-weight="400" fill="#57606a" text-anchor="start">type-aware な lint</text>
+<path d="M920 636V728H1215V882H1372" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)" stroke-dasharray="9 7"/>
+<text x="1203" y="762" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="19" font-weight="400" fill="#57606a" text-anchor="end">型定義を生成</text>
+<text x="1203" y="787" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="17" font-weight="400" fill="#57606a" text-anchor="end">(typescript がないとき)</text>
+<text x="1583" y="1010" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#0b7a88" text-anchor="middle">Oxlint / Oxfmt も Oxc のツール</text>
+<text x="142" y="1098" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="42" font-weight="600" fill="#0b7a88" text-anchor="start">Oxc</text>
+<text x="240" y="1098" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="22" font-weight="400" fill="#57606a" text-anchor="start">The Oxidation Compiler — JavaScript・TypeScript を扱う Rust 製のツール群</text>
+<rect x="142" y="1140" width="316" height="187" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="300.0" y="1201.71" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Parser</text>
+<text x="300.0" y="1248.46" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">コード → AST</text>
+<text x="300.0" y="1293.34" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">oxc-parser</text>
+<rect x="491" y="1140" width="317" height="187" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="649.5" y="1201.71" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Transformer</text>
+<text x="649.5" y="1248.46" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">TS・JSX → JS</text>
+<text x="649.5" y="1293.34" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">oxc-transform</text>
+<rect x="842" y="1140" width="316" height="187" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1000.0" y="1201.71" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Minifier</text>
+<text x="1000.0" y="1248.46" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">コードを圧縮</text>
+<text x="1000.0" y="1293.34" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">oxc-minify</text>
+<rect x="1191" y="1140" width="317" height="187" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1349.5" y="1201.71" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="middle">Resolver</text>
+<text x="1349.5" y="1248.46" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">import 先を特定</text>
+<text x="1349.5" y="1293.34" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">oxc-resolver</text>
+<rect x="1541" y="1140" width="317" height="187" rx="14" fill="#fff" stroke="#16a3b5" stroke-width="3"/>
+<text x="1699.5" y="1201.71" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="28" font-weight="600" fill="#1f2328" text-anchor="middle">TypeScript Runner</text>
+<text x="1699.5" y="1248.46" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="middle">TS を Node で実行</text>
+<text x="1699.5" y="1293.34" font-family="Menlo,monospace" font-size="20" font-weight="400" fill="#57606a" text-anchor="middle">oxc-node / vpx</text>
+<rect x="100" y="1400" width="1800" height="80" rx="18" fill="#f6f8fa" stroke="#57606a" stroke-width="3"/>
+<text x="142" y="1452" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="34" font-weight="600" fill="#1f2328" text-anchor="start">napi-rs</text>
+<text x="290" y="1451" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="22" font-weight="400" fill="#57606a" text-anchor="start">Rust 製のツールを npm パッケージにして、Node.js から呼べるようにする(Oxc の多くのツール・Rolldown・Vite+)</text>
+<rect x="1836" y="139" width="68" height="30" rx="15" fill="#e53935"/>
+<text x="1870" y="161" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">NEW</text>
+<rect x="1752" y="785" width="68" height="30" rx="15" fill="#e53935"/>
+<text x="1786" y="807" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">NEW</text>
+<rect x="1832" y="1385" width="68" height="30" rx="15" fill="#e53935"/>
+<text x="1866" y="1407" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">NEW</text>
+<path d="M100 1527H152" fill="none" stroke="#57606a" stroke-width="3" marker-end="url(#a)"/>
+<text x="174" y="1534" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="start">中で使っている</text>
+<rect x="386" y="1512" width="68" height="30" rx="15" fill="#e53935"/>
+<text x="420" y="1534" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">NEW</text>
+<text x="466" y="1534" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="start">1日目のマップから足したもの</text>
+<text x="1900" y="1534" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif" font-size="21" font-weight="400" fill="#57606a" text-anchor="end">2026 年 12 月時点</text>
+</svg>
