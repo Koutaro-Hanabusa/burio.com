@@ -3,6 +3,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { newPostMarkdown, parsePostMarkdown } from "@/utils/frontmatter";
 import { useImageUpload } from "./use-image-upload";
+import { usePaste } from "./use-paste";
 import { useRenderedMarkdown } from "./use-rendered-markdown";
 
 export type PostFormValues = { markdown: string };
@@ -33,7 +34,8 @@ export function usePostEditor(form: PostForm) {
 		markdownRef.current = next;
 		form.setData("markdown", next);
 	};
-	const { textareaProps } = useImageUpload(setMarkdown);
+	const { uploadImages, textareaProps } = useImageUpload(setMarkdown);
+	const onPaste = usePaste(setMarkdown, uploadImages);
 
 	// キー入力ごとに描画とリンクカードの OGP 取得が走らないよう遅らせる
 	const [previewMarkdown, setPreviewMarkdown] = useState(form.data.markdown);
@@ -49,5 +51,11 @@ export function usePostEditor(form: PostForm) {
 		parsed.ok ? parsed.post.content : parsed.body,
 	);
 
-	return { setMarkdown, textareaProps, parsed, htmlContent, contentRef };
+	return {
+		setMarkdown,
+		textareaProps: { ...textareaProps, onPaste },
+		parsed,
+		htmlContent,
+		contentRef,
+	};
 }

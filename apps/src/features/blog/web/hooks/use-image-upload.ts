@@ -25,7 +25,7 @@ async function uploadImage(file: File): Promise<string> {
 	return data.url;
 }
 
-function insertTextAtCursor(
+export function insertTextAtCursor(
 	textarea: HTMLTextAreaElement,
 	text: string,
 	setContent: SetContent,
@@ -41,14 +41,6 @@ function insertTextAtCursor(
 		textarea.selectionEnd = selectionStart + text.length;
 		textarea.focus();
 	});
-}
-
-function toMarkdownLink(selected: string, pasted: string): string | null {
-	const url = pasted.trim();
-	if (!selected.trim() || !/^https?:\/\/\S+$/.test(url)) return null;
-	// URL や coverImage のパスを選んでいるときは、リンクではなく差し替えたい
-	if (/^(https?:\/)?\/\S+$/.test(selected.trim())) return null;
-	return `[${selected}](${url})`;
 }
 
 export function useImageUpload(setContent: SetContent) {
@@ -84,42 +76,6 @@ export function useImageUpload(setContent: SetContent) {
 		[setContent],
 	);
 
-	const handlePaste = useCallback(
-		(e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-			const items = e.clipboardData?.items;
-			if (!items) return;
-
-			const imageItems = Array.from(items).filter((item) =>
-				item.type.startsWith("image/"),
-			);
-
-			if (imageItems.length === 0) {
-				const { selectionStart, selectionEnd, value } = e.currentTarget;
-				const link = toMarkdownLink(
-					value.substring(selectionStart, selectionEnd),
-					e.clipboardData.getData("text/plain"),
-				);
-				if (!link) return;
-
-				e.preventDefault();
-				// value を直接書き換えると Cmd+Z で本文が壊れるため、取り消し履歴に残る execCommand を優先する
-				if (!document.execCommand?.("insertText", false, link))
-					insertTextAtCursor(e.currentTarget, link, setContent);
-				return;
-			}
-
-			e.preventDefault();
-			const files = imageItems
-				.map((item) => item.getAsFile())
-				.filter((f): f is File => f !== null);
-
-			if (files.length > 0) {
-				void handleFiles(files, e.currentTarget);
-			}
-		},
-		[handleFiles, setContent],
-	);
-
 	const handleDragOver = useCallback(
 		(e: React.DragEvent<HTMLTextAreaElement>) => {
 			e.preventDefault();
@@ -142,10 +98,10 @@ export function useImageUpload(setContent: SetContent) {
 	);
 
 	return {
+		uploadImages: handleFiles,
 		textareaRef,
 		textareaProps: {
 			ref: textareaRef,
-			onPaste: handlePaste,
 			onDragOver: handleDragOver,
 			onDrop: handleDrop,
 		},
