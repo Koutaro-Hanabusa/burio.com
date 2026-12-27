@@ -25,7 +25,7 @@ async function uploadImage(file: File): Promise<string> {
 	return data.url;
 }
 
-function insertTextAtCursor(
+export function insertTextAtCursor(
 	textarea: HTMLTextAreaElement,
 	text: string,
 	setContent: SetContent,
@@ -76,29 +76,6 @@ export function useImageUpload(setContent: SetContent) {
 		[setContent],
 	);
 
-	const handlePaste = useCallback(
-		(e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-			const items = e.clipboardData?.items;
-			if (!items) return;
-
-			const imageItems = Array.from(items).filter((item) =>
-				item.type.startsWith("image/"),
-			);
-
-			if (imageItems.length === 0) return;
-
-			e.preventDefault();
-			const files = imageItems
-				.map((item) => item.getAsFile())
-				.filter((f): f is File => f !== null);
-
-			if (files.length > 0) {
-				void handleFiles(files, e.currentTarget);
-			}
-		},
-		[handleFiles],
-	);
-
 	const handleDragOver = useCallback(
 		(e: React.DragEvent<HTMLTextAreaElement>) => {
 			e.preventDefault();
@@ -121,10 +98,10 @@ export function useImageUpload(setContent: SetContent) {
 	);
 
 	return {
+		uploadImages: handleFiles,
 		textareaRef,
 		textareaProps: {
 			ref: textareaRef,
-			onPaste: handlePaste,
 			onDragOver: handleDragOver,
 			onDrop: handleDrop,
 		},
