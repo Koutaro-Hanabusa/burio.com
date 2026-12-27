@@ -63,6 +63,62 @@ describe("AdminBlogForm image upload", () => {
 	});
 });
 
+describe("AdminBlogForm link paste", () => {
+	function pasteText(value: string, selected: string, text: string) {
+		render(<AdminBlogForm mode="new" headingText="新しい記事" />);
+		const textarea = screen.getByRole<HTMLTextAreaElement>("textbox", {
+			name: /本文/,
+		});
+		fireEvent.change(textarea, { target: { value } });
+		const start = value.indexOf(selected);
+		textarea.setSelectionRange(start, start + selected.length);
+		const notPrevented = fireEvent.paste(textarea, {
+			clipboardData: {
+				items: [{ type: "text/plain" }],
+				getData: () => text,
+			},
+		});
+		return { textarea, notPrevented };
+	}
+
+	it("選択テキストに URL をペーストするとリンクにする", async () => {
+		const { textarea, notPrevented } = pasteText(
+			"これは Void です",
+			"Void",
+			" https://void.cloud/guide\n",
+		);
+		const link = "[Void](https://void.cloud/guide)";
+		expect(notPrevented).toBe(false);
+		expect(textarea.value).toBe(`これは ${link} です`);
+		await waitFor(() =>
+			expect(textarea.selectionStart).toBe("これは ".length + link.length),
+		);
+		expect(textarea.selectionEnd).toBe(textarea.selectionStart);
+	});
+
+	it.each([
+		["選択なし", "本文", "", "https://void.cloud"],
+		["URL 以外", "本文", "本文", "ただの文章"],
+		["URL を含む文章", "本文", "本文", "詳細は https://void.cloud を参照"],
+		[
+			"URL を選択中",
+			"https://a.example",
+			"https://a.example",
+			"https://b.example",
+		],
+		[
+			"画像パスを選択中",
+			"coverImage: /r2/a.png",
+			"/r2/a.png",
+			"https://b.example/b.png",
+		],
+	])("%sなら通常のペーストに任せる", (_case, value, selected, text) => {
+		const { textarea, notPrevented } = pasteText(value, selected, text);
+		expect(notPrevented).toBe(true);
+		expect(textarea.value).toBe(value);
+	});
+});
+
 describe("AdminBlogForm preview", () => {
 	it("frontmatter と本文を横のプレビューに反映する", async () => {
 		render(<AdminBlogForm mode="new" headingText="新しい記事" />);

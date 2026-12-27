@@ -1,0 +1,44 @@
+# .agents/configs/quality-gate.toml
+# 品質ゲートの設定ファイル。
+# plan-execute スキルや各 hook（format / pre-commit-lint / config-protection）が参照する。
+#
+# 全てのキーは任意。未定義のチェックは「何もしない」ので、
+# プロジェクトで必要なものだけ定義すればよい（言語非依存）。
+
+[commands]
+# ローカル環境でのコマンド。plan-execute の品質ゲートと hook が使う。
+#
+#   lint   = "..."   # lint チェック。pre-commit-lint-hook が git commit/push 前に実行。
+#                    #   standard profile: 実行のみ（自動修正コマンド推奨）
+#                    #   strict   profile: 失敗で commit/push をブロック
+#   format = "..."   # フォーマッタ。format-hook が Write/Edit 後に実行。
+#                    #   {file} は保存ファイルの絶対パスに置換される。
+#                    #   {file} は「引用符で囲まない単独引数」として書く。format-hook 側が
+#                    #   printf '%q' でエスケープして埋め込むため、"{file}" と自分で囲むと
+#                    #   二重引用になりパスが壊れる。
+#   test   = "..."   # テスト。plan-execute の品質ゲートで実行。
+#                    #   モノレポ等で単一コマンドが成立しない場合は未定義でよい
+#                    #   （plan-execute-tdd は plan.md で選んだスタック別コマンドにフォールバックする）。
+#
+# 例（言語ごとに置き換える）:
+#   lint   = "ruff check . --fix"          / "eslint . --fix"          / "golangci-lint run --fix"
+#   format = "ruff format {file}"          / "prettier --write {file}" / "gofmt -w {file}"
+#   test   = "pytest"                       / "npm test"                / "go test ./..."
+
+lint = "vp lint"
+format = "vp fmt {file}"
+test = "vp test run"
+typecheck = "vp run check-types"
+
+[commands.ci]
+# CI 環境(GitHub Actions 等。CI=true / GITHUB_ACTIONS=true で判定)でのコマンド上書き。
+# 未定義なら [commands] を使用する。
+
+[protection]
+# config-protection-hook が変更をブロックする設定ファイル名（basename 完全一致）。
+# 「lint 設定を緩める」のではなく「コードを直す」方向に誘導するためのゲート。
+# 未定義（空）ならブロックしない。
+#
+# 例:
+#   files = ["ruff.toml", ".eslintrc.json", ".prettierrc", "biome.json"]
+files = []
