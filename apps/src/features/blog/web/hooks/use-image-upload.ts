@@ -43,6 +43,14 @@ function insertTextAtCursor(
 	});
 }
 
+function toMarkdownLink(selected: string, pasted: string): string | null {
+	const url = pasted.trim();
+	if (!selected.trim() || !/^https?:\/\/\S+$/.test(url)) return null;
+	// URL や coverImage のパスを選んでいるときは、リンクではなく差し替えたい
+	if (/^(https?:\/)?\/\S+$/.test(selected.trim())) return null;
+	return `[${selected}](${url})`;
+}
+
 export function useImageUpload(setContent: SetContent) {
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -85,7 +93,20 @@ export function useImageUpload(setContent: SetContent) {
 				item.type.startsWith("image/"),
 			);
 
-			if (imageItems.length === 0) return;
+			if (imageItems.length === 0) {
+				const { selectionStart, selectionEnd, value } = e.currentTarget;
+				const link = toMarkdownLink(
+					value.substring(selectionStart, selectionEnd),
+					e.clipboardData.getData("text/plain"),
+				);
+				if (!link) return;
+
+				e.preventDefault();
+				// value を直接書き換えると Cmd+Z で本文が壊れるため、取り消し履歴に残る execCommand を優先する
+				if (!document.execCommand?.("insertText", false, link))
+					insertTextAtCursor(e.currentTarget, link, setContent);
+				return;
+			}
 
 			e.preventDefault();
 			const files = imageItems
@@ -96,7 +117,7 @@ export function useImageUpload(setContent: SetContent) {
 				void handleFiles(files, e.currentTarget);
 			}
 		},
-		[handleFiles],
+		[handleFiles, setContent],
 	);
 
 	const handleDragOver = useCallback(
